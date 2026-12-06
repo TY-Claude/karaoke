@@ -59,12 +59,16 @@ button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible
 .lgadd{margin-top:10px;font-size:14px;min-height:38px;padding:4px 14px}
 .lglist{margin-top:10px}.lglist summary{cursor:pointer;color:#fbeef4;font-weight:700;min-height:32px}
 .lglist ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
-.lglist li{border:1px solid #6a3a52;border-radius:12px;padding:10px 12px;font-size:14px;color:#e8cdd9;display:grid;gap:3px;position:relative}
-.lglist li b{color:#fff;font-size:15px}.lglist .lgd{color:#cfaebf}.lglist .lgmm{color:#c9a7ff}
+.lglist ol>li{border:1px solid #6a3a52;border-radius:12px;padding:10px 12px;font-size:14px;color:#e8cdd9;display:grid;gap:3px;position:relative}
+.lglist ol>li>b{color:#fff;font-size:15px}.lglist .lgd{color:#cfaebf}.lglist .lgmm{color:#c9a7ff}
 .feel{display:inline-block;padding:0 8px;border-radius:999px;font-weight:700;font-size:13px}.feel.easy{background:#43d3c4;color:#0b2b28}.feel.ok{background:#ffd34d;color:#2b0b1c}.feel.hard{background:#ff8fb6;color:#2b0b1c}
 .lgdel{position:absolute;top:8px;right:8px;font-size:12px;min-height:26px;padding:0 10px}
-.lgin{list-style:none;padding:0;margin:4px 0 10px;display:grid;gap:6px}.lgin li{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;display:grid;gap:2px}.lgin .lgd{color:var(--mute)}.lgin .lgmm{color:#7a4fc0}
+.lgin{list-style:none;padding:0;margin:4px 0 10px;display:grid;gap:6px}.lgin>li{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;display:grid;gap:2px}.lgin .lgd{color:var(--mute)}.lgin .lgmm{color:#7a4fc0}
 .logk{display:block;color:var(--teal);font-size:13px}
+.lgtip{--teal:#43d3c4;--mute:#cfaebf;--pink:#ff5c93;--ink:#fbeef4;--line:#6a3a52;margin-top:4px;color:#f4e9ef}
+.lgtip>summary{cursor:pointer;color:#43d3c4;font-weight:700;font-size:14px;min-height:30px;width:max-content;max-width:100%}
+.lgtip .why,.lgtip .tips{font-size:14px}.lgtip .links{margin-top:6px}.lgtip .tiph:first-of-type{margin-top:6px}
+.lgbest{margin:0 0 4px;font-size:14px;color:#ffd34d}
 .karab{margin-top:14px;color:var(--ink);border-color:var(--pink);background:var(--panel)}
 .kara{position:fixed;inset:0;z-index:50;background:#1a0712;color:#fbeef4;overflow-y:auto;overscroll-behavior:contain}
 .kwrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 40px}
@@ -76,12 +80,12 @@ button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible
 .ktools input,.ktools select{font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border-radius:12px;border:1.5px solid #6a3a52;background:#2b0b1c;color:#fbeef4}
 .kcnt{color:#cfaebf;font-size:14px;margin:10px 0 4px}
 .klist{list-style:none;margin:0;padding:0}
-.klist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 2px;border-top:1px solid #4a2538;align-items:center}
+.klist>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 2px;border-top:1px solid #4a2538;align-items:start}
 .klist .kt{font-size:22px;font-weight:900;line-height:1.3;color:#fff}.klist .kfav{color:#ffd34d;margin-right:4px}
 .klist .ka{display:block;color:#cfaebf;font-size:15px}
 .klist .kl{display:block;font-size:15px;color:#e8cdd9;margin-top:2px}
 .klist .km{display:block;font-size:14px;color:#c9a7ff}
-.kkey{text-align:center;min-width:4.6em}.kkey small{display:block;font-size:12px;color:#cfaebf}.kkey b{display:block;font-size:30px;font-weight:900;line-height:1.1;color:#ff8fb6;font-variant-numeric:tabular-nums}.kkey i{display:block;font-style:normal;font-size:12px;color:#cfaebf}
+.kkey{text-align:center;min-width:4.6em;position:sticky;top:64px}.kkey small{display:block;font-size:12px;color:#cfaebf}.kkey b{display:block;font-size:30px;font-weight:900;line-height:1.1;color:#ff8fb6;font-variant-numeric:tabular-nums}.kkey i{display:block;font-style:normal;font-size:12px;color:#cfaebf}
 .kempty{color:#cfaebf;padding:20px 0;border:0!important;display:block!important}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 .fig{position:relative;height:clamp(180px,25vw,240px)}
@@ -636,7 +640,12 @@ $('lgSave').addEventListener('click',()=>{const q=$('lgQ').value.trim();if(!q){$
   st.log.unshift({d:ds,t,a,k:+$('lgK').value,f:lgFeel,sc,memo:$('lgN').value.trim(),m:take});saveLog();closeLog();renderLog();render();
   $('lgList').open=true;$('msg').textContent=`「${t}」の記録を残しました。`});
 const cmpText=(e,s)=>{if(!e.m||e.m.hi==null||!s)return '';const tg=s.hi+e.k;const g=tg-e.m.hi;return g<=0?`曲の最高音 ${toName(tg)} まで出た`:`曲の最高音 ${toName(tg)} まで${g}半音届かず`};
-const logItem=(e,i,s)=>`<li><b>${esc(e.t)}</b><span class="lgd">${e.a?esc(e.a)+'・':''}${esc(e.d)}・${keyLabel(e.k,0)}${e.sc!=null?'・'+e.sc+'点':''}</span>${e.f?`<span><span class="feel ${e.f}">${FEEL[e.f]}</span></span>`:''}${e.m?`<span class="lgmm">${takeText(e.m)}${cmpText(e,s)?'・'+cmpText(e,s):''}</span>`:''}${e.memo?`<span>${esc(e.memo)}</span>`:''}${i!=null?`<button type="button" class="lgdel" data-i="${i}">削除</button>`:''}</li>`;
+const tipBox=(s,k)=>s?`<details class="lgtip" data-t="${esc(s.t)}" data-a="${esc(s.a)}" data-k="${k}"><summary>この曲の詳しい情報・歌うコツ</summary></details>`:'';
+const tipBody=(s,k)=>{const b=fitK(s,k),best=fit(s,$('oct').checked,true);
+  return `<p class="tiph">${keyLabel(k,0)}で歌うときの判定：${b.sc}点（${verdict(b.sc)}）</p>${best.sc>=b.sc+3?`<p class="lgbest">${keyLabel(best.k,best.o)}にすると ${best.sc}点</p>`:''}${why(s,b)}${s.rk?`<p class="tiph">カラオケランキング</p><p class="rkall">${s.rk.l.map(([l,n])=>`${esc(l)} ${n}位`).join('／')}</p>`:''}${tipsHtml(s,b)}<div class="links"><a href="${yt(s.t+' '+s.a)}" target="_blank" rel="noopener">YouTubeで聴く</a><a href="${yt(s.t+' '+s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a></div>`};
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('lgtip')||!d.open||d.dataset.done)return;
+  const s=SMAP().get(d.dataset.t+'\u0000'+d.dataset.a);if(!s)return;d.dataset.done=1;d.insertAdjacentHTML('beforeend',tipBody(s,+d.dataset.k))},true);
+const logItem=(e,i,s)=>`<li><b>${esc(e.t)}</b><span class="lgd">${e.a?esc(e.a)+'・':''}${esc(e.d)}・${keyLabel(e.k,0)}${e.sc!=null?'・'+e.sc+'点':''}</span>${e.f?`<span><span class="feel ${e.f}">${FEEL[e.f]}</span></span>`:''}${e.m?`<span class="lgmm">${takeText(e.m)}${cmpText(e,s)?'・'+cmpText(e,s):''}</span>`:''}${e.memo?`<span>${esc(e.memo)}</span>`:''}${i!=null?tipBox(s,e.k):''}${i!=null?`<button type="button" class="lgdel" data-i="${i}">削除</button>`:''}</li>`;
 const renderLog=()=>{const m=SMAP();$('lgCnt').textContent=st.log.length;$('lgOl').innerHTML=st.log.map((e,i)=>logItem(e,i,m.get(e.t+'\u0000'+e.a))).join('')||'<li>まだ記録がありません。1曲歌って止めるか、「カラオケで歌った記録を追加」から残せます。</li>'};
 $('lgOl').addEventListener('click',e=>{const b=e.target.closest('.lgdel');if(!b)return;if(!confirm('この記録を消しますか？'))return;st.log.splice(+b.dataset.i,1);saveLog();renderLog();render()});
 
@@ -704,6 +713,9 @@ const reasons=(s,b)=>{
   if(b.o)out.push(['warn',`1オクターブ${b.o<0?'下':'上'}で歌う前提の判定`]);
   return out;
 };
+const fitK=(s,k)=>{const tone=userTone(),cen=center(),toneB=tone==='mid'||s.tone==='mid'?0:tone===s.tone?4:-3;
+  const P=dv=>penalty(s.lo+k+dv,s.hi+k+dv,s.fa!=null?s.fa+k+dv:null,cen,s.kt&&s.kt[5]?s.kt[5]+k+dv:null);
+  const pen=(s.approx?0.25*P(-1)+0.5*P(0)+0.25*P(1):P(0))+2*Math.abs(k);return {sc:Math.max(0,Math.min(99,Math.round(98-pen+toneB))),k,o:0,sh:k}};
 const verdict=sc=>sc>=95?'ぴったり':sc>=85?'とても歌いやすい':sc>=65?'歌いやすい':sc>=45?'がんばれば歌える':'むずかしい';
 const pct=m=>((m-LO)/(HI-LO)*100).toFixed(2);
 const keyLabel=(k,o)=>(o?(o<0?'1オクターブ下・':'1オクターブ上・'):'')+(k===0?(o?'キーそのまま':'原曲キー'):`キー ${k>0?'+':'−'}${Math.abs(k)}`);
@@ -894,7 +906,7 @@ const renderKara=()=>{const m=SMAP(),g=new Map();
     const k=x.fav?x.fav.k:L.k,o=x.fav?x.fav.o:0;
     const prev=x.fav&&L&&L.k!==x.fav.k?`<i>前回は${kBig(L.k)}</i>`:'';
     const last=L?`<span class="kl">前回 ${esc(L.d.replace(/^\d+\//,''))}${L.f?` <span class="feel ${L.f}">${FEEL[L.f]}</span>`:''}${L.sc!=null?'・'+L.sc+'点':''}${x.logs.length>1?`（${x.logs.length}回${x.best!=null?'・最高 '+x.best+'点':''}）`:''}</span>${L.memo?`<span class="km">${esc(L.memo)}</span>`:''}`:'<span class="kl">まだ歌った記録なし</span>';
-    return `<li><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}</div><div class="kkey"><small>キー</small><b>${kBig(k)}</b>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}${prev}</div></li>`}).join('')||`<li class="kempty">${kara.t==='fav'?'持ち歌はまだありません。曲一覧の☆を押すと、そのときのキーと一緒に登録されます。':kara.t==='log'?'歌った記録はまだありません。「曲を歌って測る」から残せます。':q?'見つかりませんでした。':'持ち歌も歌った記録もまだありません。曲一覧の☆か「曲を歌って測る」から登録できます。'}</li>`};
+    return `<li><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}${tipBox(s,k)}</div><div class="kkey"><small>キー</small><b>${kBig(k)}</b>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}${prev}</div></li>`}).join('')||`<li class="kempty">${kara.t==='fav'?'持ち歌はまだありません。曲一覧の☆を押すと、そのときのキーと一緒に登録されます。':kara.t==='log'?'歌った記録はまだありません。「曲を歌って測る」から残せます。':q?'見つかりませんでした。':'持ち歌も歌った記録もまだありません。曲一覧の☆か「曲を歌って測る」から登録できます。'}</li>`};
 const openKara=()=>{kara.open=true;$('kara').hidden=false;document.body.style.overflow='hidden';renderKara();history.pushState({kara:1},'');$('karaX').focus()};
 const closeKara=()=>{if(!kara.open)return;kara.open=false;$('kara').hidden=true;document.body.style.overflow='';$('karaBtn').focus({preventScroll:true})};
 $('karaBtn').addEventListener('click',openKara);
