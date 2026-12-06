@@ -440,11 +440,11 @@ kb.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-m]');if(r)
 
 // ---------- analysis ----------
 const rmsOf=x=>{let r=0;for(let i=0;i<x.length;i++)r+=x[i]*x[i];return Math.sqrt(r/x.length)};
-const detect=(x,sr,gate)=>{
+const detect=(x,sr,gate,th=0.8)=>{
   const N=x.length;if(rmsOf(x)<gate)return null;
   const tmin=Math.floor(sr/1200),tmax=Math.min(Math.floor(sr/60),N>>1),W=N-tmax,nsdf=new Float32Array(tmax+2);
   for(let t=tmin;t<=tmax;t++){let r=0,m=0;for(let i=0;i<W;i++){const a=x[i],b=x[i+t];r+=a*b;m+=a*a+b*b}nsdf[t]=m?2*r/m:0}
-  let mx=0;for(let t=tmin;t<=tmax;t++)if(nsdf[t]>mx)mx=nsdf[t];if(mx<0.8)return null;
+  let mx=0;for(let t=tmin;t<=tmax;t++)if(nsdf[t]>mx)mx=nsdf[t];if(mx<th)return null;
   let t=tmin;while(t<tmax&&nsdf[t]>0)t++;
   for(;t<tmax;t++)if(nsdf[t]>=0.9*mx&&nsdf[t]>=nsdf[t-1]&&nsdf[t]>=nsdf[t+1])break;
   if(t>=tmax)return null;
@@ -475,10 +475,11 @@ const endRun=()=>{const r=ses&&ses.run;if(!r||r.done2||r.d<0.5||r.c.length<6)ret
 };
 const feed=(x,sr,dt,live)=>{
   if(live&&ses.cal<0.6){ses.cal+=dt;ses.noise.push(rmsOf(x));if(ses.cal>=0.6)ses.gate=Math.max(0.008,Math.min(0.05,median(ses.noise)*3));$('hz').textContent='まわりの音を測っています…';return}
-  const R=detect(x,sr,ses.gate);
-  if(!R){endRun();st.cur=null;ses.run=null;ses.recent=[];return}
+  const sg=st.mode==='song',R=detect(x,sr,ses.gate,sg?0.7:0.8);
+  const m=R?69+12*Math.log2(R.f/440):0;
+  // 曲のときは伴奏が混ざるので、あなたの声域の外の音（ベース・楽器）は歌声として数えない
+  if(!R||(sg&&(m<Math.max(40,st.low-2)||m>Math.max(st.lim,st.fals||0)+3))){endRun();st.cur=null;ses.run=null;ses.recent=[];return}
   const f=R.f,amp=rmsOf(x);
-  const m=69+12*Math.log2(f/440);
   ses.recent.push(m);if(ses.recent.length>5)ses.recent.shift();
   if(ses.recent.length>=3&&Math.abs(m-median(ses.recent))>0.8)return;
   st.cur=m;
@@ -545,7 +546,8 @@ $('rec').addEventListener('click',async()=>{
     let perm='';try{perm=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
     $('msg').textContent=(n==='NotAllowedError'||n==='SecurityError')&&(perm==='granted'||window.top!==window)?EMB:n==='NotAllowedError'||n==='SecurityError'?'マイクの使用が許可されていません。アドレスバーの鍵（またはマイク）のマークからマイクを「許可」にして、もう一度押してください。埋め込み表示で許可できないときは「録音を読み込む」を使ってください。':n==='NotFoundError'?'マイクが見つかりません。マイクがつながっているか確かめてください。':n==='NotReadableError'?'マイクをほかのアプリが使っています。通話アプリなどを閉じてから、もう一度押してください。':`マイクを開けませんでした（${n||'不明なエラー'}）。「録音を読み込む」からも測れます。`;return}
   busy=false;if(ac.state!=='running'){try{await ac.resume()}catch(e){}}
-  const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=4096;src.connect(an);
+  const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=4096;
+  if(st.mode==='song'){const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=150;src.connect(hp).connect(an)}else src.connect(an);
   const buf=new Float32Array(4096);
   if(!ses)ses=newSes();ses.cal=0;ses.noise=[];ses.added=false;songSnap=st.mode==='song'?snapTake():null;
   let last=performance.now(),t0=last,peak=0;
@@ -563,12 +565,16 @@ const onFile=async e=>{
   try{
     const ctx=new (window.AudioContext||window.webkitAudioContext)();
     const ab=await ctx.decodeAudioData(await fileObj.arrayBuffer());ctx.close();
-    const d=ab.getChannelData(0),sr=ab.sampleRate,N=4096,hop=1024;
-    if(!ses)ses=newSes();ses.recent=[];ses.run=null;ses.added=false;songSnap=st.mode==='song'?snapTake():null;
+    const sr=ab.sampleRate,N=4096,hop=1024;let d=ab.getChannelData(0);
+    if(st.mode==='song'){const n=ab.numberOfChannels,mx=new Float32Array(d.length);for(let ch=0;ch<n;ch++){const c=ab.getChannelData(ch);for(let i=0;i<c.length;i++)mx[i]+=c[i]/n}
+      try{const off=new OfflineAudioContext(1,mx.length,sr),b=off.createBuffer(1,mx.length,sr);b.copyToChannel(mx,0);const sn=off.createBufferSource();sn.buffer=b;const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=150;sn.connect(hp).connect(off.destination);sn.start();d=(await off.startRendering()).getChannelData(0)}catch(_){d=mx}}
+    
+    if(!ses)ses=newSes();ses.recent=[];ses.run=null;ses.added=false;songSnap=st.mode==='song'?snapTake():null;const s0=ses.songT;
     let pk=0;for(let i=0;i<d.length;i+=7)pk=Math.max(pk,Math.abs(d[i]));ses.gate=Math.max(0.004,pk*0.04);
     for(let i=0,c=0;i+N<=d.length;i+=hop,c++){feed(d.subarray(i,i+N),sr,hop/sr,false);if(c%150===0){$('msg').textContent=`解析中… ${Math.round(i/d.length*100)}%`;await new Promise(r=>setTimeout(r,0))}}
     st.cur=null;showNote();const ok=commit();if(st.mode==='song')setTimeout(takeDone,0);$('hz').textContent='「あー」と伸ばすと音名が出ます';
-    $('msg').textContent=ok?`「${fileObj.name}」（${MODE[st.mode]}として）を反映しました。${progress()}`:`「${fileObj.name}」から${MODE[st.mode]}の音がうまく取れませんでした。${st.mode==='song'?'':'1音ずつ伸ばした録音か、'}伴奏の小さい録音で試してください。`;
+    const mmss=x=>`${Math.floor(x/60)}分${String(Math.round(x%60)).padStart(2,'0')}秒`;
+    $('msg').textContent=st.mode==='song'&&ok?`「${fileObj.name}」を解析しました。録音 ${mmss(ab.duration)} のうち、歌声をはっきり拾えたのは ${Math.round(ses.songT-s0)}秒です（前奏・間奏や、伴奏に埋もれて音の高さが取れない所は数えません）。`:ok?`「${fileObj.name}」（${MODE[st.mode]}として）を反映しました。${progress()}`:`「${fileObj.name}」から${MODE[st.mode]}の音がうまく取れませんでした。${st.mode==='song'?'':'1音ずつ伸ばした録音か、'}伴奏の小さい録音で試してください。`;
   }catch(err){$('msg').textContent='この音声ファイルは読み込めませんでした。mp3・wav・m4a などで試してください。'}
   e.target.value='';
 };
@@ -587,7 +593,7 @@ const takeDone=()=>{if(!songSnap||!ses)return;const S=songSnap;songSnap=null;
   const dv=ses.devs.slice(S.dv),stab=dv.length>=3?Math.max(5,Math.min(99,Math.round(100-median(dv)*2.2))):null;
   take={sec:Math.round(sec),hi:ns.length?ns[ns.length-1]:null,lo:ns.length?ns[0]:null,cen,stab};
   openLog(take)};
-const takeText=m=>m?[`${m.sec}秒`,m.hi!=null?`出せた最高 ${toName(m.hi)}`:'',m.lo!=null?`最低 ${toName(m.lo)}`:'',m.cen!=null?`よく出た高さ ${toName(m.cen)}`:'',m.stab!=null?`音程の安定 ${m.stab}`:''].filter(Boolean).join('・'):'';
+const takeText=m=>m?[`歌声を拾えた ${m.sec}秒`,m.hi!=null?`出せた最高 ${toName(m.hi)}`:'',m.lo!=null?`最低 ${toName(m.lo)}`:'',m.cen!=null?`よく出た高さ ${toName(m.cen)}`:'',m.stab!=null?`音程の安定 ${m.stab}`:''].filter(Boolean).join('・'):'';
 const SMAP=()=>{const m=new Map();for(const s of songs())m.set(fkey(s),s);return m};
 const keyOpts=(k)=>Array.from({length:15},(_,i)=>i-7).map(x=>`<option value="${x}"${x===k?' selected':''}>${keyLabel(x,0)}</option>`).join('');
 const openLog=m=>{lgSel=null;lgFeel=null;$('lgForm').hidden=false;$('lgAdd').hidden=true;$('lgQ').value='';$('lgS').value='';$('lgN').value='';$('lgSug').innerHTML='';$('lgK').innerHTML=keyOpts(0);
