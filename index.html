@@ -457,6 +457,19 @@ const spec=(x,sr,f0)=>{const n=x.length,re=new Float32Array(n),im=new Float32Arr
   let lo=0,hi=0;for(let k=1;k<n/2;k++){const f=k*sr/n,e=re[k]*re[k]+im[k]*im[k];if(f<5000){lo+=e;if(f>=2000)hi+=e}}
   const pk=h=>{const c=Math.round(h*f0*n/sr);let m=0;for(let k=Math.max(1,c-2);k<=Math.min(n/2-1,c+2);k++)m=Math.max(m,re[k]*re[k]+im[k]*im[k]);return m};
   const h1=pk(1),h2=pk(2);return {br:lo?hi/lo:0,h12:h1&&h2?10*Math.log10(h1/h2):0}};
+// 伴奏があっても、倍音の重なり方から「いちばん目立つ旋律」の高さを出す（10セント刻み・MIDI 40〜86）
+const SAL={B0:40,NB:461,win:null,re:null,im:null,mag:null,sal:null};
+const salPitch=(x,sr)=>{const N=x.length,Z=SAL;if(!Z.win||Z.win.length!==N){Z.win=new Float32Array(N);for(let i=0;i<N;i++)Z.win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);Z.re=new Float32Array(N);Z.im=new Float32Array(N);Z.mag=new Float32Array(N/2+1);Z.sal=new Float32Array(Z.NB)}
+  const {re,im,mag,sal,win,B0,NB}=Z;for(let i=0;i<N;i++){re[i]=x[i]*win[i];im[i]=0}fft(re,im);
+  const kmax=Math.min(N/2-1,Math.floor(5000*N/sr));let mx=0;for(let k=1;k<=kmax+1;k++){mag[k]=Math.sqrt(re[k]*re[k]+im[k]*im[k]);if(k<=kmax&&mag[k]>mx)mx=mag[k]}
+  if(!mx)return null;sal.fill(0);const thr=mx*0.01;
+  for(let k=2;k<kmax;k++){const a=mag[k];if(a<thr||a<mag[k-1]||a<mag[k+1])continue;
+    const dn=mag[k-1]-2*a+mag[k+1],pp=dn?0.5*(mag[k-1]-mag[k+1])/dn:0,mp=69+12*Math.log2((k+pp)*sr/N/440);
+    for(let h=1,w=a;h<=10;h++,w*=0.8){const b=(mp-12*Math.log2(h)-B0)*10;if(b<-10)break;if(b>NB+10)continue;
+      for(let j=Math.max(0,Math.ceil(b-10));j<=Math.min(NB-1,Math.floor(b+10));j++){const c=Math.cos(Math.PI/20*(j-b));sal[j]+=w*c*c}}}
+  let bi=0;for(let j=1;j<NB;j++)if(sal[j]>sal[bi])bi=j;
+  let off=0;if(bi>0&&bi<NB-1){const a=sal[bi-1],b=sal[bi],c=sal[bi+1],d=a-2*b+c;off=d?0.5*(a-c)/d:0}
+  return {m:B0+(bi+off)/10,s:sal[bi]}};
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
 const sd=a=>{const mu=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-mu)**2,0)/a.length)};
 
@@ -475,10 +488,16 @@ const endRun=()=>{const r=ses&&ses.run;if(!r||r.done2||r.d<0.5||r.c.length<6)ret
 };
 const feed=(x,sr,dt,live)=>{
   if(live&&ses.cal<0.6){ses.cal+=dt;ses.noise.push(rmsOf(x));if(ses.cal>=0.6)ses.gate=Math.max(0.008,Math.min(0.05,median(ses.noise)*3));$('hz').textContent='まわりの音を測っています…';return}
-  const sg=st.mode==='song',R=detect(x,sr,ses.gate,sg?0.7:0.8);
-  const m=R?69+12*Math.log2(R.f/440):0;
+  const sg=st.mode==='song';let R=detect(x,sr,ses.gate,sg?0.7:0.8),m=R?69+12*Math.log2(R.f/440):0,bySal=false;
   // 曲のときは伴奏が混ざるので、あなたの声域の外の音（ベース・楽器）は歌声として数えない
-  if(!R||(sg&&(m<Math.max(40,st.low-2)||m>Math.max(st.lim,st.fals||0)+3))){endRun();st.cur=null;ses.run=null;ses.recent=[];return}
+  const vlo=Math.max(40,st.low-2),vhi=Math.max(st.lim,st.fals||0)+3;
+  if(sg&&(!R||m<vlo||m>vhi)){R=null;
+    // 伴奏に埋もれて上の方法で取れないときは、倍音から目立つ旋律の高さを出す（曲の中で目立つ強さのものだけ）
+    if(rmsOf(x)>=ses.gate){const P=salPitch(x,sr);if(P){const Q=ses.salv||(ses.salv=[]);Q.push(P.s);if(Q.length>3000)Q.splice(0,500);
+      if(Q.length%40===0||ses.salRef==null)ses.salRef=Q.length>=60?[...Q].sort((a,b)=>a-b)[Math.floor(Q.length*0.9)]:null;
+      if(ses.salRef&&P.s>=ses.salRef*0.2&&P.m>=vlo&&P.m<=vhi){m=P.m;R={f:440*2**((m-69)/12),c:0};bySal=true}}}}
+  else if(sg&&R&&rmsOf(x)>=ses.gate){const P=salPitch(x,sr);if(P){const Q=ses.salv||(ses.salv=[]);Q.push(P.s);if(Q.length>3000)Q.splice(0,500)}}
+  if(!R){endRun();st.cur=null;ses.run=null;ses.recent=[];return}
   const f=R.f,amp=rmsOf(x);
   ses.recent.push(m);if(ses.recent.length>5)ses.recent.shift();
   if(ses.recent.length>=3&&Math.abs(m-median(ses.recent))>0.8)return;
@@ -489,7 +508,7 @@ const feed=(x,sr,dt,live)=>{
   if(q.d>=0.3)ses.added=true;
   if(md!=='song'&&q.d>=0.3)ses.hold[md][near]=Math.max(ses.hold[md][near]||0,+q.d.toFixed(2));
   if(md==='song'){ses.hist[near]=+((ses.hist[near]||0)+dt).toFixed(2);ses.songT+=dt}else if(md==='chest')ses.voiced+=dt;
-  if(md!=='fals'&&q.d>0.15&&ses.br.length<4000){const sp=spec(x,sr,f);ses.br.push(sp.br);ses.h12.push(sp.h12);ses.clar.push(R.c)}
+  if(md!=='fals'&&!bySal&&q.d>0.15&&ses.br.length<4000){const sp=spec(x,sr,f);ses.br.push(sp.br);ses.h12.push(sp.h12);ses.clar.push(R.c)}
   $('hz').textContent=`${f.toFixed(1)} Hz ・ ${cents>=0?'+':''}${cents.toFixed(0)} セント`;
 };
 // 他の音から離れてぽつんと出た音（誤検出の可能性）を外す
@@ -549,7 +568,7 @@ $('rec').addEventListener('click',async()=>{
   const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=4096;
   if(st.mode==='song'){const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=150;src.connect(hp).connect(an)}else src.connect(an);
   const buf=new Float32Array(4096);
-  if(!ses)ses=newSes();ses.cal=0;ses.noise=[];ses.added=false;songSnap=st.mode==='song'?snapTake():null;
+  if(!ses)ses=newSes();ses.cal=0;ses.noise=[];ses.salv=[];ses.salRef=null;ses.added=false;songSnap=st.mode==='song'?snapTake():null;
   let last=performance.now(),t0=last,peak=0;
   timer=setInterval(()=>{const now=performance.now(),dt=Math.min(0.1,(now-last)/1000);last=now;an.getFloatTimeDomainData(buf);for(let i=0;i<buf.length;i+=16)peak=Math.max(peak,Math.abs(buf[i]));feed(buf,ac.sampleRate,dt,true);showNote();
     if(now-t0>3000&&peak<1e-4){$('msg').textContent=ac.state!=='running'?'音声の処理が止まっています。「■ 止めて反映」を押してから、もう一度「マイクで測る」を押してください。':'マイクから音が届いていません。マイクがミュートになっていないか、ブラウザで選ばれているマイクを確かめてください。';return}
@@ -569,7 +588,7 @@ const onFile=async e=>{
     if(st.mode==='song'){const n=ab.numberOfChannels,mx=new Float32Array(d.length);for(let ch=0;ch<n;ch++){const c=ab.getChannelData(ch);for(let i=0;i<c.length;i++)mx[i]+=c[i]/n}
       try{const off=new OfflineAudioContext(1,mx.length,sr),b=off.createBuffer(1,mx.length,sr);b.copyToChannel(mx,0);const sn=off.createBufferSource();sn.buffer=b;const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=150;sn.connect(hp).connect(off.destination);sn.start();d=(await off.startRendering()).getChannelData(0)}catch(_){d=mx}}
     
-    if(!ses)ses=newSes();ses.recent=[];ses.run=null;ses.added=false;songSnap=st.mode==='song'?snapTake():null;const s0=ses.songT;
+    if(!ses)ses=newSes();ses.recent=[];ses.run=null;ses.added=false;ses.salv=[];ses.salRef=null;songSnap=st.mode==='song'?snapTake():null;const s0=ses.songT;
     let pk=0;for(let i=0;i<d.length;i+=7)pk=Math.max(pk,Math.abs(d[i]));ses.gate=Math.max(0.004,pk*0.04);
     for(let i=0,c=0;i+N<=d.length;i+=hop,c++){feed(d.subarray(i,i+N),sr,hop/sr,false);if(c%150===0){$('msg').textContent=`解析中… ${Math.round(i/d.length*100)}%`;await new Promise(r=>setTimeout(r,0))}}
     st.cur=null;showNote();const ok=commit();if(st.mode==='song')setTimeout(takeDone,0);$('hz').textContent='「あー」と伸ばすと音名が出ます';
