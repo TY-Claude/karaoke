@@ -85,7 +85,7 @@ button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible
 .klist .ka{display:block;color:#cfaebf;font-size:15px}
 .klist .kl{display:block;font-size:15px;color:#e8cdd9;margin-top:2px}
 .klist .km{display:block;font-size:14px;color:#c9a7ff}
-.kkey{text-align:center;min-width:4.6em;position:sticky;top:64px}.kkey small{display:block;font-size:12px;color:#cfaebf}.kkey b{display:block;font-size:30px;font-weight:900;line-height:1.1;color:#ff8fb6;font-variant-numeric:tabular-nums}.kkey i{display:block;font-style:normal;font-size:12px;color:#cfaebf}
+.kkey{text-align:center;min-width:4.6em;position:sticky;top:64px}.kstep{display:flex;align-items:center;gap:4px;justify-content:center}.kstep b{min-width:2.4em}.kstep button{min-height:40px;min-width:40px;padding:0;font-size:22px;line-height:1;border-color:#6a3a52}.kstep button:disabled{opacity:.3;cursor:default}.kkey .kw{margin-top:2px}.kreset{font-size:12px;min-height:30px;padding:0 10px;margin-top:4px;font-weight:500}.kkey small{display:block;font-size:12px;color:#cfaebf}.kkey b{display:block;font-size:30px;font-weight:900;line-height:1.1;color:#ff8fb6;font-variant-numeric:tabular-nums}.kkey i{display:block;font-style:normal;font-size:12px;color:#cfaebf}
 .kempty{color:#cfaebf;padding:20px 0;border:0!important;display:block!important}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 .fig{position:relative;height:clamp(180px,25vw,240px)}
@@ -387,9 +387,12 @@ const saveFav=()=>{try{localStorage.setItem('karaokeFav',JSON.stringify(st.fav))
 const fkey=s=>s.t+'\u0000'+s.a;
 // 歌った記録：[{d:日付,t,a,k:キー,f:感想,sc:点数,memo,m:その録音で測れたこと}]（新しい順）
 st.log=(()=>{try{return JSON.parse(localStorage.getItem('karaokeLog')||'[]')}catch(e){return []}})();
+st.kkey=(()=>{try{return JSON.parse(localStorage.getItem('karaokeMyKey')||'{}')}catch(e){return {}}})();
+const saveKKey=()=>{try{localStorage.setItem('karaokeMyKey',JSON.stringify(st.kkey))}catch(e){}};
 const saveLog=()=>{try{localStorage.setItem('karaokeLog',JSON.stringify(st.log))}catch(e){}};
 const FEEL={easy:'楽に歌えた',ok:'ちょうどいい',hard:'きつかった'};
 const lastLog=s=>st.log.find(x=>x.t===s.t&&x.a===s.a);
+const myKeyOf=s=>{const f=fkey(s);if(st.kkey[f]!=null)return {k:st.kkey[f],w:'my'};const L=lastLog(s);if(L)return {k:L.k,w:'log'};const fv=st.fav[f];return fv?{k:fv.k,w:'fav'}:null};
 try{const f=JSON.parse(localStorage.getItem('karaokeFilter')||'{}');for(const k of FKEYS)if(f[k]!==undefined)st[k]=f[k];if(f.sv===undefined&&st.sort==='score')st.sort='rec'}catch(e){}
 const saveF=()=>{try{localStorage.setItem('karaokeFilter',JSON.stringify(Object.fromEntries(FKEYS.map(k=>[k,st[k]]))))}catch(e){}};
 const save=()=>{try{localStorage.setItem('karaokeVoice2',JSON.stringify({low:st.low,lowC:st.lowC,high:st.high,lim:st.lim,fals:st.fals,bright:st.bright,stab:st.stab,hist:st.hist,voiced:st.voiced,notes:st.notes,clar:st.clar,h12:st.h12,vcv:st.vcv,vib:st.vib,sample:st.sample,mine:st.mine}))}catch(e){}};
@@ -631,7 +634,7 @@ $('lgQ').addEventListener('input',()=>{lgSel=null;const q=$('lgQ').value.trim().
   lgList=songs().filter(s=>(s.t+' '+s.a).toLowerCase().includes(q)).sort((x,y)=>(y.t.toLowerCase().startsWith(q)-x.t.toLowerCase().startsWith(q))||popOf(y)-popOf(x)).slice(0,8);
   $('lgSug').innerHTML=lgList.map((s,n)=>`<button type="button" data-n="${n}">${esc(s.t)}<small>${esc(s.a)}・${toName(s.lo)}〜${toName(s.hi)}</small></button>`).join('')});
 $('lgSug').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;const s=lgList[+b.dataset.n];if(!s)return;lgSel=s;$('lgQ').value=`${s.t} / ${s.a}`;$('lgSug').innerHTML='';
-  const fv=st.fav[fkey(s)];$('lgK').innerHTML=keyOpts(fv?fv.k:fit(s,false,true).k)});
+  const mk=myKeyOf(s);$('lgK').innerHTML=keyOpts(mk?mk.k:fit(s,false,true).k)});
 document.querySelector('.lgfeel').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;lgFeel=lgFeel===b.dataset.f?null:b.dataset.f;document.querySelectorAll('.lgfeel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===lgFeel))});
 $('lgSave').addEventListener('click',()=>{const q=$('lgQ').value.trim();if(!q){$('lgQ').focus();$('lgQ').placeholder='歌った曲を入れてください';return}
   let t=q,a='';if(lgSel){t=lgSel.t;a=lgSel.a}
@@ -883,7 +886,7 @@ $('list').addEventListener('click',e=>{
     if(st.fav[k])delete st.fav[k];else{const f=$('keys').checked?r.b:fit(r.s,$('oct').checked,true);st.fav[k]={k:f.k,o:f.o}}
     saveFav();const y=sb.getBoundingClientRect().top;render();const nb=document.querySelector(`.star[data-n="${sb.dataset.n}"]`);if(nb){scrollBy(0,nb.getBoundingClientRect().top-y);nb.focus({preventScroll:true})}return}
   const lb=e.target.closest('.likeb');if(lb){const r=shown[+lb.dataset.n];if(!r)return;st.like={...r.s};st.limit=100;render();$('head').scrollIntoView({behavior:'smooth',block:'start'})}});
-$('list').addEventListener('change',e=>{const s=e.target.closest('.fk');if(!s)return;const r=shown[+s.dataset.n];if(!r)return;const f=st.fav[fkey(r.s)];if(!f)return;f.k=+s.value;saveFav();
+$('list').addEventListener('change',e=>{const s=e.target.closest('.fk');if(!s)return;const r=shown[+s.dataset.n];if(!r)return;const f=st.fav[fkey(r.s)];if(!f)return;f.k=+s.value;saveFav();st.kkey[fkey(r.s)]=f.k;saveKKey();
   const sm=s.closest('.song').querySelector('.favk');if(sm)sm.textContent='★持ち歌 '+keyLabel(f.k,f.o)});
 $('likeX').addEventListener('click',()=>{st.like=null;st.limit=100;render()});
 $('add').addEventListener('submit',e=>{e.preventDefault();const t=$('aT').value.trim();if(!t)return;
@@ -893,6 +896,11 @@ $('add').addEventListener('submit',e=>{e.preventDefault();const t=$('aT').value.
 syncF();render();renderLog();
 const kara={t:'all',open:false};
 const kBig=(k,o)=>(k===0?'原曲':(k>0?'+':'−')+Math.abs(k));
+const kItem=(x,i)=>{const L=x.logs[0],s=kara.m.get(x.t+'\u0000'+x.a),f=x.t+'\u0000'+x.a;
+    const w=st.kkey[f]!=null?'my':L?'log':x.fav?'fav':'none',k=w==='my'?st.kkey[f]:w==='log'?L.k:w==='fav'?x.fav.k:0,o=x.fav?x.fav.o:0;
+    const prev=L&&w!=='log'&&L.k!==k?`<i>前回は${kBig(L.k)}</i>`:'';
+    const last=L?`<span class="kl">前回 ${esc(L.d.replace(/^\d+\//,''))}${L.f?` <span class="feel ${L.f}">${FEEL[L.f]}</span>`:''}${L.sc!=null?'・'+L.sc+'点':''}${x.logs.length>1?`（${x.logs.length}回${x.best!=null?'・最高 '+x.best+'点':''}）`:''}</span>${L.memo?`<span class="km">${esc(L.memo)}</span>`:''}`:'<span class="kl">まだ歌った記録なし</span>';
+    return `<li data-i="${i}"><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}${tipBox(s,k)}</div><div class="kkey"><small>入れるキー</small><div class="kstep"><button type="button" data-d="-1" aria-label="キーを1つ下げる"${k<=-7?' disabled':''}>−</button><b data-k="${k}">${kBig(k)}</b><button type="button" data-d="1" aria-label="キーを1つ上げる"${k>=7?' disabled':''}>＋</button></div>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}<i class="kw">${w==='my'?'自分で決めたキー':w==='log'?'前回歌ったキー':w==='fav'?'☆登録時のおすすめ':'原曲キー'}</i>${prev}${w==='my'?'<button type="button" class="kreset">決めたキーを消す</button>':''}</div></li>`};
 const renderKara=()=>{const m=SMAP(),g=new Map();
   st.log.forEach((e,i)=>{const k=e.t+'\u0000'+e.a;let x=g.get(k);if(!x){x={t:e.t,a:e.a,logs:[],li:i};g.set(k,x)}x.logs.push(e)});
   for(const k of Object.keys(st.fav)){if(!g.has(k)){const [t,a]=k.split('\u0000');g.set(k,{t,a,logs:[],li:1e9})}g.get(k).fav=st.fav[k]}
@@ -902,11 +910,8 @@ const renderKara=()=>{const m=SMAP(),g=new Map();
   const so=$('kSort').value;
   rows.sort(so==='title'?(a,b)=>a.t.localeCompare(b.t,'ja'):so==='score'?(a,b)=>(b.best??-1)-(a.best??-1)||a.li-b.li:(a,b)=>a.li-b.li||a.t.localeCompare(b.t,'ja'));
   $('kCnt').textContent=`${rows.length}曲`;
-  $('kList').innerHTML=rows.map(x=>{const L=x.logs[0],s=m.get(x.t+'\u0000'+x.a);
-    const k=x.fav?x.fav.k:L.k,o=x.fav?x.fav.o:0;
-    const prev=x.fav&&L&&L.k!==x.fav.k?`<i>前回は${kBig(L.k)}</i>`:'';
-    const last=L?`<span class="kl">前回 ${esc(L.d.replace(/^\d+\//,''))}${L.f?` <span class="feel ${L.f}">${FEEL[L.f]}</span>`:''}${L.sc!=null?'・'+L.sc+'点':''}${x.logs.length>1?`（${x.logs.length}回${x.best!=null?'・最高 '+x.best+'点':''}）`:''}</span>${L.memo?`<span class="km">${esc(L.memo)}</span>`:''}`:'<span class="kl">まだ歌った記録なし</span>';
-    return `<li><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}${tipBox(s,k)}</div><div class="kkey"><small>キー</small><b>${kBig(k)}</b>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}${prev}</div></li>`}).join('')||`<li class="kempty">${kara.t==='fav'?'持ち歌はまだありません。曲一覧の☆を押すと、そのときのキーと一緒に登録されます。':kara.t==='log'?'歌った記録はまだありません。「曲を歌って測る」から残せます。':q?'見つかりませんでした。':'持ち歌も歌った記録もまだありません。曲一覧の☆か「曲を歌って測る」から登録できます。'}</li>`};
+  kara.rows=rows;kara.m=m;
+  $('kList').innerHTML=rows.map((x,i)=>kItem(x,i)).join('')||`<li class="kempty">${kara.t==='fav'?'持ち歌はまだありません。曲一覧の☆を押すと登録されます。キーはこの画面の − ＋ で変えられます。':kara.t==='log'?'歌った記録はまだありません。「曲を歌って測る」から残せます。':q?'見つかりませんでした。':'持ち歌も歌った記録もまだありません。曲一覧の☆か「曲を歌って測る」から登録できます。'}</li>`};
 const openKara=()=>{kara.open=true;$('kara').hidden=false;document.body.style.overflow='hidden';renderKara();history.pushState({kara:1},'');$('karaX').focus()};
 const closeKara=()=>{if(!kara.open)return;kara.open=false;$('kara').hidden=true;document.body.style.overflow='';$('karaBtn').focus({preventScroll:true})};
 $('karaBtn').addEventListener('click',openKara);
@@ -914,6 +919,12 @@ $('karaX').addEventListener('click',()=>{if(history.state&&history.state.kara)hi
 addEventListener('popstate',closeKara);
 $('kara').addEventListener('keydown',e=>{if(e.key==='Escape')$('karaX').click()});
 document.querySelector('.ktabs').addEventListener('click',e=>{const b=e.target.closest('button[data-kt]');if(!b)return;kara.t=b.dataset.kt;document.querySelectorAll('.ktabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderKara()});
+$('kList').addEventListener('click',e=>{const b=e.target.closest('.kstep button,.kreset');if(!b)return;const li=b.closest('li[data-i]'),x=kara.rows[+li.dataset.i];if(!x)return;
+  const f=x.t+'\u0000'+x.a,s=kara.m.get(f);
+  if(b.classList.contains('kreset'))delete st.kkey[f];
+  else{const cur=+li.querySelector('.kstep b').dataset.k;st.kkey[f]=Math.max(-7,Math.min(7,cur+(+b.dataset.d)));if(x.fav){x.fav.k=st.kkey[f];saveFav()}}
+  saveKKey();const op=li.querySelector('.lgtip')?.open;li.outerHTML=kItem(x,+li.dataset.i);const nl=$('kList').querySelector(`li[data-i="${li.dataset.i}"]`);
+  if(op){const d=nl.querySelector('.lgtip');if(d)d.open=true}const nb=nl.querySelector(b.classList.contains('kreset')?'.kstep button':`.kstep button[data-d="${b.dataset.d}"]`);if(nb&&!nb.disabled)nb.focus();render()});
 $('kQ').addEventListener('input',renderKara);$('kSort').addEventListener('change',renderKara);
 if(!st.sample)$('msg').textContent='前回までの測定結果を表示しています。「マイクで測る」で続けて測れます。';
 }
