@@ -39,6 +39,10 @@ button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible
 .seg button[data-m=fals][aria-pressed=true]{background:#43d3c4}
 .seg button[data-m=song][aria-pressed=true]{background:#c9a7ff;color:#2b0b1c}
 .redo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px}.redo[hidden]{display:none}.redo span{color:#d9b9c9;font-size:15px}.redo button{min-height:38px;padding:4px 14px;font-size:15px}
+.songm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 18px;align-items:center;margin:16px 0 0;padding:14px 16px;border:1.5px solid #6a3a52;border-radius:14px}
+.songm-t b{display:block;color:#fff;font-size:16px;margin-bottom:2px}.songm-t span{display:block;color:#cfaebf;font-size:14px}.songm-t .songst{color:#c9a7ff;font-weight:700;margin-top:4px}
+#recS.on{background:#c9a7ff;border-color:#c9a7ff;color:#2b0b1c}
+@media(max-width:760px){.songm{grid-template-columns:minmax(0,1fr)}}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 .fig{position:relative;height:clamp(180px,25vw,240px)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -159,7 +163,6 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <div class="seg" role="group" aria-label="測る声">
       <button data-m="chest" aria-pressed="true">地声</button>
       <button data-m="fals" aria-pressed="false">裏声</button>
-      <button data-m="song" aria-pressed="false">曲</button>
     </div>
     <button id="rec">マイクで測る</button>
     <label class="file">録音を読み込む<input type="file" id="file" accept="audio/*"></label>
@@ -168,9 +171,13 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 </div>
 <div class="redo" id="redo" hidden><span>どれを測り直す？</span><button data-r="chest">地声だけ</button><button data-r="fals">裏声だけ</button><button data-r="song">曲だけ</button><button data-r="all">ぜんぶ</button><button data-r="x">やめる</button></div>
 <div class="fig"><svg id="kb" role="img" aria-label="鍵盤上のあなたの音域"></svg></div>
-<ul class="legend" aria-label="鍵盤の色の見かた"><li><i style="background:#ff6fa0"></i>楽に出せる範囲</li><li><i style="background:#ffc2d7"></i>地声の限界まで</li><li><i style="background:#7fe3d8"></i>裏声</li><li><i style="background:#ffd34d"></i>いま出ている音（鍵盤を押すとその高さの音が鳴ります）</li><li><i style="background:#c9a7ff"></i>鍵盤の上の棒＝「曲」で歌ったときによく出ていた音（長いほど多い）</li><li><i class="dot" style="background:#fff;border:2px solid #2b0b1c"></i>測定で出せた音（●＝0.6秒以上伸ばせた＝楽に出せる、○＝0.3秒以上＝限界）</li></ul>
+<ul class="legend" aria-label="鍵盤の色の見かた"><li><i style="background:#ff6fa0"></i>楽に出せる範囲</li><li><i style="background:#ffc2d7"></i>地声の限界まで</li><li><i style="background:#7fe3d8"></i>裏声</li><li><i style="background:#ffd34d"></i>いま出ている音（鍵盤を押すとその高さの音が鳴ります）</li><li><i style="background:#c9a7ff"></i>鍵盤の上の棒＝「曲を歌って測る」で歌ったときによく出ていた音（長いほど多い）</li><li><i class="dot" style="background:#fff;border:2px solid #2b0b1c"></i>測定で出せた音（●＝0.6秒以上伸ばせた＝楽に出せる、○＝0.3秒以上＝限界）</li></ul>
 <p class="msg" id="msg" aria-live="polite">いまは見本の測定結果を表示しています。</p>
-<ol class="how"><li>地声で、一番低い音から半音ずつ上げながら、各音を1秒ほど「あー」と伸ばす（ふるえずに0.6秒以上伸ばせた音が「楽に出せる範囲」、0.3秒でも出た音が「限界」になります。吹き出しのバーがいっぱいになって「OK」と出れば十分です）</li><li>「裏声」に切り替えて、高い音を同じように</li><li>「曲」に切り替えて、好きな曲を1曲歌う。曲の録音を読み込んでもOK（よく使う高さと声質がわかり、判定が細かくなります。音域は1・2で測ります）</li><li>測った記録はこの端末に残るので、あとから続けて測れます。やり直すときは「測り直す」で地声・裏声・曲を別々に消せます</li></ol>
+<ol class="how"><li>地声で、一番低い音から半音ずつ上げながら、各音を1秒ほど「あー」と伸ばす（ふるえずに0.6秒以上伸ばせた音が「楽に出せる範囲」、0.3秒でも出た音が「限界」になります。吹き出しのバーがいっぱいになって「OK」と出れば十分です）</li><li>「裏声」に切り替えて、高い音を同じように</li><li>音域を測ったら、下の「曲を歌って測る」で好きな曲を1曲歌う（よく使う高さと声質がわかり、判定が細かくなります）</li><li>測った記録はこの端末に残るので、あとから続けて測れます。やり直すときは「測り直す」で地声・裏声・曲を別々に消せます</li></ol>
+<div class="songm" aria-label="曲を歌って測る">
+  <div class="songm-t"><b>曲を歌って測る</b><span>音域の測定とは別に、好きな曲を1曲歌うと「よく使う高さ」と声質がわかり、おすすめの精度が上がります。曲の録音（カラオケで録ったものなど）でもOK。ここで歌った分は音域には入りません。</span><span class="songst" id="songSt"></span></div>
+  <div class="ctrls"><button id="recS">マイクで1曲歌う</button><label class="file">曲の録音を読み込む<input type="file" id="fileS" accept="audio/*"></label></div>
+</div>
 </div></section>
 
 <main class="band"><div class="wrap grid">
@@ -200,7 +207,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <div><label for="sLim">地声の限界</label><select id="sLim"></select></div>
     <div><label for="sFals">裏声の限界</label><select id="sFals"></select></div>
   </div>
-  <p class="small">鍵盤の上の紫の棒は、「曲」で歌っている間によく出ていた音です。アーティスト名を押すと、その人の曲が一覧に出ます。測定がずれたときはここで直せます。明るさはマイクで変わるので目安です。</p>
+  <p class="small">鍵盤の上の紫の棒は、「曲を歌って測る」で歌っている間によく出ていた音です。アーティスト名を押すと、その人の曲が一覧に出ます。測定がずれたときはここで直せます。明るさはマイクで変わるので目安です。</p>
 </aside>
 
 <section aria-label="おすすめの曲">
@@ -449,10 +456,12 @@ const progress=()=>{const c=clean(Object.keys(ses.hold.chest).map(Number)),f=cle
 
 // live mic
 let ac=null,stream=null,timer=null;
-const stop=()=>{clearInterval(timer);timer=null;stream&&stream.getTracks().forEach(t=>t.stop());stream=null;ac&&ac.close();ac=null;$('rec').textContent='マイクで測る';$('rec').classList.remove('on');st.cur=null;showNote();return commit()};
+const stop=()=>{$('recS').textContent='マイクで1曲歌う';$('recS').classList.remove('on');clearInterval(timer);timer=null;stream&&stream.getTracks().forEach(t=>t.stop());stream=null;ac&&ac.close();ac=null;$('rec').textContent='マイクで測る';$('rec').classList.remove('on');st.cur=null;showNote();return commit()};
 let busy=false;
+let songStart=false;
 $('rec').addEventListener('click',async()=>{
   if(busy)return;
+  if(!timer){setMode(songStart?'song':segMode);songStart=false}
   if(timer){const ok=stop();$('msg').textContent=ok?`測定を反映しました（${progress()}）。続けて測るときはもう一度押してください。`:'音がうまく取れませんでした。マイクに近づいて、1音ずつ1秒ほど「あー」と伸ばしてみてください。';return}
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AC){$('msg').textContent='このブラウザ（または埋め込み表示）ではマイクが使えません。スマホのボイスメモなどで録音して「録音を読み込む」から入れてください。';return}
@@ -473,13 +482,13 @@ $('rec').addEventListener('click',async()=>{
   let last=performance.now(),t0=last,peak=0;
   timer=setInterval(()=>{const now=performance.now(),dt=Math.min(0.1,(now-last)/1000);last=now;an.getFloatTimeDomainData(buf);for(let i=0;i<buf.length;i+=16)peak=Math.max(peak,Math.abs(buf[i]));feed(buf,ac.sampleRate,dt,true);showNote();
     if(now-t0>3000&&peak<1e-4){$('msg').textContent=ac.state!=='running'?'音声の処理が止まっています。「■ 止めて反映」を押してから、もう一度「マイクで測る」を押してください。':'マイクから音が届いていません。マイクがミュートになっていないか、ブラウザで選ばれているマイクを確かめてください。';return}
-    if(ses.cal>=0.6)$('msg').innerHTML=`<span class="live">録音中（${MODE[st.mode]}）</span> ${st.mode==='song'?'曲ではよく使う高さと声質を測ります（音域は「地声」「裏声」で）。':''}${progress()}`},40);
-  $('rec').textContent='■ 止めて反映';$('rec').classList.add('on');
+    if(ses.cal>=0.6)$('msg').innerHTML=`<span class="live">録音中（${MODE[st.mode]}）</span> ${st.mode==='song'?'1曲歌い終わったら「■ 止めて反映」を押してください。':''}${progress()}`},40);
+  $('rec').textContent='■ 止めて反映';$('rec').classList.add('on');if(st.mode==='song'){$('recS').textContent='■ 止めて反映';$('recS').classList.add('on')}
   $('msg').textContent='最初の0.6秒は静かにしてください（まわりの音を測ります）';
 });
 
 // file
-$('file').addEventListener('change',async e=>{
+const onFile=async e=>{
   const fileObj=e.target.files[0];if(!fileObj)return;
   $('msg').textContent=`「${fileObj.name}」を解析しています…`;
   try{
@@ -493,11 +502,15 @@ $('file').addEventListener('change',async e=>{
     $('msg').textContent=ok?`「${fileObj.name}」（${MODE[st.mode]}として）を反映しました。${progress()}`:`「${fileObj.name}」から${MODE[st.mode]}の音がうまく取れませんでした。${st.mode==='song'?'':'1音ずつ伸ばした録音か、'}伴奏の小さい録音で試してください。`;
   }catch(err){$('msg').textContent='この音声ファイルは読み込めませんでした。mp3・wav・m4a などで試してください。'}
   e.target.value='';
-});
+};
+$('file').addEventListener('change',e=>{setMode(segMode);onFile(e)});
+$('fileS').addEventListener('change',e=>{setMode('song');onFile(e)});
+$('recS').addEventListener('click',()=>{if(busy)return;if(!timer)songStart=true;$('rec').click()});
 
 const MODE={chest:'地声',fals:'裏声',song:'曲'};
 const setMode=m=>{if(ses&&timer)endRun();st.mode=m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));if(ses){ses.run=null;ses.recent=[]}};
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{setMode(b.dataset.m);if(st.mode==='song'&&!timer)$('msg').textContent='「曲」では音域は測らず、よく使う高さと声質を測ります。好きな曲を1曲歌うか、曲の録音を読み込んでください。'}));
+let segMode='chest';
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{segMode=b.dataset.m;setMode(segMode)}));
 const redoOpen=v=>{$('redo').hidden=!v;$('clear').setAttribute('aria-expanded',v)};
 $('clear').addEventListener('click',()=>redoOpen($('redo').hidden));
 $('redo').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;const r=b.dataset.r;redoOpen(false);if(r==='x')return;
@@ -505,9 +518,9 @@ $('redo').addEventListener('click',e=>{const b=e.target.closest('button[data-r]'
   if(r==='all'){ses=newSes();ses.full=true}
   else{if(r==='song'){ses.hist={};ses.songT=0;ses.sdv.song={}}else{ses.hold[r]={};ses.sdv[r]={}}
     if(r!=='fals')Object.assign(ses,{devs:[],br:[],clar:[],h12:[],cv:[],vib:[],runs:0})}
-  setMode(r==='all'?'chest':r);saveSes();st.cur=null;showNote();
+  if(r!=='song'){segMode=r==='all'?'chest':r;setMode(segMode)}saveSes();st.cur=null;showNote();
   $('hz').textContent='「あー」と伸ばすと音名が出ます';
-  $('msg').textContent={chest:'地声の記録を消しました。「マイクで測る」を押して、低い音から半音ずつ測ってください（裏声と曲の記録はそのまま）。',fals:'裏声の記録を消しました。「マイクで測る」を押して、裏声で高い音を測ってください（地声と曲の記録はそのまま）。',song:'曲の記録を消しました。「マイクで測る」を押して好きな曲を1曲歌うか、曲の録音を読み込んでください。',all:'すべての記録を消しました。「地声」から順に測ってください。下の結果は、新しく測った時点で置き換わります。'}[r]});
+  $('msg').textContent={chest:'地声の記録を消しました。「マイクで測る」を押して、低い音から半音ずつ測ってください（裏声と曲の記録はそのまま）。',fals:'裏声の記録を消しました。「マイクで測る」を押して、裏声で高い音を測ってください（地声と曲の記録はそのまま）。',song:'曲の記録を消しました。下の「曲を歌って測る」から、好きな曲を1曲歌うか、曲の録音を読み込んでください。',all:'すべての記録を消しました。「地声」から順に測ってください。下の結果は、新しく測った時点で置き換わります。'}[r]});
 
 // ---------- diagnosis ----------
 const songs=()=>ALLSONGS.concat(st.mine.map((s,i)=>({...s,gen:s.gen||'p',mi:i,approx:false})));
@@ -618,9 +631,9 @@ const voice=()=>{
   $('rChest').textContent=`${toName(st.lowC)}〜${toName(st.high)}`;
   $('rLim').textContent=`${toName(st.low)}〜${toName(st.lim)}（${st.lim-st.low+1}半音・約${((st.lim-st.low)/12).toFixed(1)}オクターブ）`;
   $('rFals').textContent=st.fals?toName(st.fals):'未測定';
-  const cen=center();$('rCenter').textContent=cen!=null?`${toName(cen)}あたり`:'まだ（「曲」で1曲歌うとわかります）';
+  const cen=center();$('rCenter').textContent=cen!=null?`${toName(cen)}あたり`:'まだ（「曲を歌って測る」で1曲歌うとわかります）';
   const cf=`地声${st.notes}音${st.fals?'・裏声あり':''}${st.voiced>3?'・曲'+Math.round(st.voiced)+'秒':''}`;
-  $('rConf').textContent=st.sample?'見本の値です':!st.notes?'手で入れた値です（マイクや録音で測ると精度が上がります）':st.notes>=12&&st.voiced>3?`高い（${cf}）`:st.notes>=6?`ふつう（${cf}）${st.voiced>3?'':'。「曲」も歌うと精度が上がります'}`:`低い（${cf}）。もう少し測ると精度が上がります`;
+  $('rConf').textContent=st.sample?'見本の値です':!st.notes?'手で入れた値です（マイクや録音で測ると精度が上がります）':st.notes>=12&&st.voiced>3?`高い（${cf}）`:st.notes>=6?`ふつう（${cf}）${st.voiced>3?'':'。「曲を歌って測る」もすると精度が上がります'}`:`低い（${cf}）。もう少し測ると精度が上がります`;
   $('rBright').textContent=tn==='bright'?'明るく通る声':tn==='soft'?'やわらかい声':'ほどよいバランス';
   $('mBright').style.width=Math.min(100,st.bright*100)+'%';
   $('rStab').textContent=`${st.stab} / 100`;$('mStab').style.width=st.stab+'%';
@@ -658,6 +671,7 @@ let shown=[];
 const render=()=>{
   $('sLow').value=st.low;$('sHigh').value=st.high;$('sLim').value=st.lim;$('sFals').value=st.fals??'';
   voice();
+  {const c=center();$('songSt').textContent=st.sample?'':st.voiced>3?`記録：${Math.round(st.voiced)}秒ぶん・よく使う高さ ${c!=null?toName(c):'—'}`:'まだ歌っていません';}
   if(st.sample&&!timer)$('msg').textContent='いまは見本の測定結果を表示しています。「マイクで測る」で自分の声に変わります。';
   const useOct=$('oct').checked,useKey=$('keys').checked,q=st.q.trim().toLowerCase();
   const all=songs(),fHi=st.fHi===''?null:+st.fHi,fLo=st.fLo===''?null:+st.fLo;
