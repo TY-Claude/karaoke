@@ -111,12 +111,17 @@ button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible
 .meter i{display:block;height:100%;background:var(--pink)}
 label{font-size:14px;color:var(--mute);display:block}
 .mlab{font-size:14px;color:var(--mute);display:block}
-.msel{position:relative}.msel>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer;font-size:16px}
-.msel>summary::-webkit-details-marker{display:none}.msel>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);flex:none}.msel[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
-.msel>summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mpanel{position:absolute;z-index:20;left:0;top:calc(100% + 4px);min-width:100%;width:max-content;max-width:min(320px,90vw);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;gap:2px}
-.mpanel .chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;color:var(--ink);margin:0;cursor:pointer}
-.mclr{justify-self:start;font-size:13px;min-height:34px;padding:0 12px;margin-top:4px;color:var(--ink);border-color:var(--line)}
+.yrbox{margin:0 0 12px}.yrhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.yrhead b{font-size:16px}.yrhead .chk{margin-left:auto;font-size:14px}
+.yrs{position:relative;height:64px;margin-top:4px}
+.yrhist{position:absolute;left:13px;right:13px;top:0;height:30px;display:flex;align-items:flex-end;gap:1px}.yrhist span{flex:1;background:var(--line);border-radius:1px 1px 0 0}.yrhist span.on{background:var(--pink);opacity:.55}
+.yrtrack{position:absolute;left:13px;right:13px;bottom:16px;height:4px;border-radius:2px;background:var(--line)}.yrtrack i{position:absolute;top:0;bottom:0;background:var(--pink);border-radius:2px}
+.yrs input[type=range]{position:absolute;left:0;right:0;bottom:4px;width:100%;height:28px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;z-index:2}
+.yrs input[type=range]::-webkit-slider-runnable-track{background:none;height:28px}
+.yrs input[type=range]::-moz-range-track{background:none}
+.yrs input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:26px;height:26px;margin-top:1px;border-radius:50%;background:var(--pink);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--pink);cursor:grab}
+.yrs input[type=range]::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:var(--pink);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--pink);cursor:grab}
+.yrs input[type=range]:focus-visible{outline:none}.yrs input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1.5px var(--pink),0 0 0 5px #ff8fb6}
+.yrscale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 2px}
 select,input[type=text]{font:inherit;font-size:16px;min-height:44px;width:100%;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .sel3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .small{font-size:13px;color:var(--mute);margin:10px 0 0}
@@ -303,8 +308,12 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <div><label for="fMin">点数</label><select id="fMin"><option value="0">すべて</option><option value="45">45点以上（がんばれば歌える）</option><option value="65">65点以上（歌いやすい）</option><option value="85">85点以上（とても歌いやすい）</option><option value="95">95点以上（ぴったり）</option></select></div>
     <div><label for="fHi">原曲の最高音</label><select id="fHi"></select></div>
     <div><label for="fLo">原曲の最低音</label><select id="fLo"></select></div>
-    <div><span class="mlab" id="fYrL">発売年</span><details class="msel" id="fYrD"><summary aria-labelledby="fYrL fYrS"><span id="fYrS">すべて</span></summary><div class="mpanel" id="fYr" role="group" aria-label="発売年（複数選べます）"></div></details></div>
     <div><label for="fSung">歌った記録</label><select id="fSung"><option value="">すべて</option><option value="y">歌ったことある曲だけ</option><option value="n">まだ歌っていない曲だけ</option></select></div>
+  </div>
+  <div class="yrbox" role="group" aria-labelledby="yrL">
+    <div class="yrhead"><span class="mlab" id="yrL">発売年</span><b id="yrT">すべての年</b><label class="chk"><input type="checkbox" id="fYu">発売年がわからない曲も出す</label></div>
+    <div class="yrs"><div class="yrhist" id="yrHist" aria-hidden="true"></div><div class="yrtrack" aria-hidden="true"><i id="yrFill"></i></div><input type="range" id="yrLo" step="1" aria-label="発売年（いつから）"><input type="range" id="yrHi" step="1" aria-label="発売年（いつまで）"></div>
+    <div class="yrscale" aria-hidden="true"><span id="yrMinL"></span><span id="yrMaxL"></span></div>
   </div>
   <div class="checks">
     <label class="chk"><input type="checkbox" id="keys">キー変更もOK</label>
@@ -330,7 +339,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <li>「KeyTubeの解析から」は、KeyTube が声の周波数を機械で解析したテンポ・早口度・音程の上下・いちばん多く出る音がもとです（ボカロ・歌い手の曲で、ほかの出典に備考がない曲だけ）。</li>
 <li>印のないコツは、曲の音域とあなたの声域から自動で出した一般的なアドバイスです。</li>
 <li>黄色の札は DAM・JOYSOUND が発表したカラオケランキング（2025年・2026年の年間／上半期、総合と部門別）に入った曲です。</li>
-<li>発売年は KeyTube の発売日をもとにし、ない曲は Wikidata の発売日、ボカロ曲はニコニコ動画の本家動画の投稿日で補っています。再発売の日付になっている曲や、発売年がわからない曲もあります（年代で絞るときに出したい場合は「発売年がわからない曲」にもチェックを入れてください）。</li>
+<li>発売年は KeyTube の発売日をもとにし、ない曲は Wikidata の発売日、ボカロ曲はニコニコ動画の本家動画の投稿日で補っています。再発売の日付になっている曲や、発売年がわからない曲もあります（発売年で絞るときは、発売年がわからない曲は出ません。出したいときは「発売年がわからない曲も出す」にチェックを入れてください）。</li>
 <li>ジャンルは基本的に歌手ごとです。アニメの主題歌・挿入歌は、ウィキペディアのアニメ主題歌の分類をもとに曲ごとに「アニソン」に入れています。</li>
 </ul></details>
   <details>
@@ -390,11 +399,12 @@ const sampleHist=()=>{const h={};for(let m=50;m<=67;m++)h[m]=+(3*Math.exp(-(((m-
 const load=()=>{try{return JSON.parse(localStorage.getItem('karaokeVoice2')||'null')}catch(e){return null}};
 const saved=load()||{};
 const st={low:saved.low??47,lowC:saved.lowC??50,high:saved.high??66,lim:saved.lim??69,fals:saved.fals===undefined?74:saved.fals,bright:saved.bright??0.45,stab:saved.stab??72,hist:saved.hist||sampleHist(),voiced:saved.voiced??0,notes:saved.notes??0,clar:saved.clar??0.94,h12:saved.h12??5,vcv:saved.vcv??0.12,vib:saved.vib||{rate:5.5,ext:28,share:0.4},view:'song',limit:100,j:'all',sort:'rec',min:0,fHi:'',fLo:'',noF:false,noE:false,rk:false,sample:saved.sample??true,mine:saved.mine||(()=>{try{return JSON.parse(localStorage.getItem('karaokeVoice')||'{}').mine||[]}catch(e){return []}})(),g:'all',mode:'chest',cur:null,q:''};
-const FKEYS=['j','sort','min','fHi','fLo','noF','noE','rk','g','fv','sv','sg','yr'];st.sv=1;st.sg='';st.yr=[];
-const YRS={r3:[2024,2100,'2024年〜（ここ3年）'],d2020:[2020,2023,'2020〜2023年'],d2010:[2010,2019,'2010年代'],d2000:[2000,2009,'2000年代'],d1990:[1990,1999,'1990年代'],old:[1900,1989,'1980年代以前'],unk:[0,0,'発売年がわからない曲']};
-const yrSel=()=>Array.isArray(st.yr)?st.yr.filter(k=>YRS[k]):[];
-const inYr=s=>{const a=yrSel();return !a.length||a.some(k=>k==='unk'?s.yr==null:s.yr!=null&&s.yr>=YRS[k][0]&&s.yr<=YRS[k][1])};
-const yrText=()=>{const a=yrSel();return !a.length?'すべて':a.length===1?YRS[a[0]][2]:a.length+'つ選択中'};
+const FKEYS=['j','sort','min','fHi','fLo','noF','noE','rk','g','fv','sv','sg','yr','yu'];st.sv=1;st.sg='';st.yr=[];st.yu=false;
+// 発売年の範囲（st.yr=[いつから,いつまで]。両端のままなら絞らない）
+const YMIN=(()=>{let m=9999;for(const v of YR)if(v&&1900+v<m)m=1900+v;return Math.max(m,1980)})(),YMAX=(()=>{let m=0;for(const v of YR)if(v)m=Math.max(m,1900+v);return m})();
+const yrOn=()=>Array.isArray(st.yr)&&st.yr.length===2&&st.yr.every(Number.isFinite)&&(st.yr[0]>YMIN||st.yr[1]<YMAX);
+const inYr=s=>!yrOn()||(s.yr==null?!!st.yu:Math.max(YMIN,s.yr)>=st.yr[0]&&s.yr<=st.yr[1]);
+const yrLabel=()=>{if(!yrOn())return 'すべての年';const [a,b]=st.yr;return a===b?a+'年':a<=YMIN?b+'年まで':b>=YMAX?a+'年〜':a+'年〜'+b+'年'};const yrN=y=>y<=YMIN?YMIN+'年以前':y+'年';
 // 持ち歌：曲名と歌手 → 登録したキー
 st.fav=(()=>{try{return JSON.parse(localStorage.getItem('karaokeFav')||'{}')}catch(e){return {}}})();st.fv=false;st.like=null;
 const saveFav=()=>{try{localStorage.setItem('karaokeFav',JSON.stringify(st.fav))}catch(e){}};
@@ -826,10 +836,18 @@ const fmtV=v=>v>=1e8?(v/1e8).toFixed(1)+'億回':v>=1e4?Math.round(v/1e4).toLoca
 const rkB=s=>s.rk?s.rk.best:s.songs?Math.min(9999,...s.songs.map(x=>x.rk?x.rk.best:9999)):9999;
 const sortRows=(rows,art)=>{const band=x=>Math.min(19,Math.floor(x/5));
   const by={rec:(a,b)=>band(b.b.sc)-band(a.b.sc)||popOf(b.s)-popOf(a.s)||b.b.sc-a.b.sc,pop:(a,b)=>popOf(b.s)-popOf(a.s)||b.b.sc-a.b.sc,new:(a,b)=>(b.s.yr||0)-(a.s.yr||0)||band(b.b.sc)-band(a.b.sc)||popOf(b.s)-popOf(a.s),score:(a,b)=>b.b.sc-a.b.sc||popOf(b.s)-popOf(a.s),rank:(a,b)=>rkB(a.s)-rkB(b.s)||b.b.sc-a.b.sc,hiAsc:(a,b)=>a.s.hi-b.s.hi||b.b.sc-a.b.sc,hiDesc:(a,b)=>b.s.hi-a.s.hi||b.b.sc-a.b.sc,range:(a,b)=>(a.s.hi-a.s.lo)-(b.s.hi-b.s.lo)||b.b.sc-a.b.sc,title:(a,b)=>coll.compare(art?a.s.a:a.s.t,art?b.s.a:b.s.t),artist:(a,b)=>coll.compare(a.s.a,b.s.a)||coll.compare(a.s.t,b.s.t)}[st.sort]||((a,b)=>b.b.sc-a.b.sc);return rows.sort(by)};
-const cond=()=>{const c=[];if(st.j!=='all')c.push(GEN[st.j]);if(st.g!=='all')c.push(st.g==='m'?'男性ボーカル':'女性ボーカル');if(st.min)c.push(st.min+'点以上');if(st.fHi!=='')c.push('最高音'+toName(+st.fHi)+'まで');if(st.fLo!=='')c.push('最低音'+toName(+st.fLo)+'以上');if(st.noF)c.push('裏声なし');if(st.noE)c.push('概算を除く');if(st.rk)c.push('ランキング曲');if(st.fv)c.push('持ち歌');if(st.sg)c.push(st.sg==='y'?'歌ったことある曲':'まだ歌っていない曲');if(yrSel().length)c.push('発売年：'+yrSel().map(k=>YRS[k][2]).join('・'));return c.length?'（'+c.join('・')+'）':''};
+const cond=()=>{const c=[];if(st.j!=='all')c.push(GEN[st.j]);if(st.g!=='all')c.push(st.g==='m'?'男性ボーカル':'女性ボーカル');if(st.min)c.push(st.min+'点以上');if(st.fHi!=='')c.push('最高音'+toName(+st.fHi)+'まで');if(st.fLo!=='')c.push('最低音'+toName(+st.fLo)+'以上');if(st.noF)c.push('裏声なし');if(st.noE)c.push('概算を除く');if(st.rk)c.push('ランキング曲');if(st.fv)c.push('持ち歌');if(st.sg)c.push(st.sg==='y'?'歌ったことある曲':'まだ歌っていない曲');if(yrOn())c.push('発売年 '+yrLabel()+(st.yu?'（わからない曲も）':''));return c.length?'（'+c.join('・')+'）':''};
 const genres=list=>{const n={all:0};if(list){n.all=list.length;for(const s of list)n[s.gen]=(n[s.gen]||0)+1}
   $('genres').innerHTML='<p class="flab">ジャンル</p>'+[['all','すべて'],...Object.entries(GEN)].map(([k,v])=>`<button class="chip" data-j="${k}" aria-pressed="${st.j===k}">${v}${list?`<span class="n">${(n[k]||0).toLocaleString()}</span>`:''}</button>`).join('')};
-const syncF=()=>{$('fSort').value=st.sort;$('fMin').value=st.min;$('fHi').value=st.fHi;$('fLo').value=st.fLo;$('fNoF').checked=st.noF;$('fNoE').checked=st.noE;$('fRk').checked=st.rk;$('fFav').checked=st.fv;$('fSung').value=st.sg;if(!Array.isArray(st.yr))st.yr=[];$('fYr').innerHTML=Object.entries(YRS).map(([k,v])=>`<label class="chk"><input type="checkbox" value="${k}"${st.yr.includes(k)?' checked':''}>${v[2]}</label>`).join('')+'<button type="button" class="mclr">選択を外す</button>';$('fYrS').textContent=yrText();document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===st.g))};
+const yrCnt=(()=>{const c={};for(let i=0;i<YR.length;i++){if(DUPI.has(i)||!YR[i])continue;const y=Math.max(YMIN,1900+YR[i]);c[y]=(c[y]||0)+1}return c})();
+const yrDraw=()=>{const lo=+$('yrLo').value,hi=+$('yrHi').value,a=Math.min(lo,hi),b=Math.max(lo,hi),W=YMAX-YMIN||1;
+  $('yrFill').style.left=(a-YMIN)/W*100+'%';$('yrFill').style.right=(YMAX-b)/W*100+'%';
+  $('yrHist').querySelectorAll('span').forEach(x=>x.classList.toggle('on',+x.dataset.y>=a&&+x.dataset.y<=b));
+  const on=a>YMIN||b<YMAX;$('yrT').textContent=!on?'すべての年':a===b?a+'年':a<=YMIN?b+'年まで':b>=YMAX?a+'年〜':a+'年〜'+b+'年';$('fYu').disabled=!on;
+  $('yrLo').setAttribute('aria-valuetext',a+'年から');$('yrHi').setAttribute('aria-valuetext',b+'年まで')};
+const yrSync=()=>{if(!Array.isArray(st.yr)||st.yr.length!==2||!st.yr.every(Number.isFinite))st.yr=[];const [a,b]=st.yr.length?st.yr:[YMIN,YMAX];
+  for(const id of ['yrLo','yrHi']){$(id).min=YMIN;$(id).max=YMAX}$('yrLo').value=Math.max(YMIN,a);$('yrHi').value=Math.min(YMAX,b);$('fYu').checked=!!st.yu;yrDraw()};
+const syncF=()=>{$('fSort').value=st.sort;$('fMin').value=st.min;$('fHi').value=st.fHi;$('fLo').value=st.fLo;$('fNoF').checked=st.noF;$('fNoE').checked=st.noE;$('fRk').checked=st.rk;$('fFav').checked=st.fv;$('fSung').value=st.sg;yrSync();document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===st.g))};
 let shown=[];
 const render=()=>{
   $('sLow').value=st.low;$('sHigh').value=st.high;$('sLim').value=st.lim;$('sFals').value=st.fals??'';
@@ -887,13 +905,17 @@ document.querySelectorAll('.chip[data-g]').forEach(b=>b.addEventListener('click'
 $('genres').addEventListener('click',e=>{const b=e.target.closest('.chip[data-j]');if(!b)return;st.j=b.dataset.j;st.limit=100;saveF();render()});
 [['fSort','sort',v=>v],['fMin','min',v=>+v],['fSung','sg',v=>v],['fHi','fHi',v=>v],['fLo','fLo',v=>v]].forEach(([id,k,f])=>$(id).addEventListener('change',()=>{st[k]=f($(id).value);st.limit=100;saveF();render()}));
 [['fNoF','noF'],['fNoE','noE'],['fRk','rk'],['fFav','fv']].forEach(([id,k])=>$(id).addEventListener('change',()=>{st[k]=$(id).checked;st.limit=100;saveF();render()}));
-$('fReset').addEventListener('click',()=>{Object.assign(st,{j:'all',sort:'rec',min:0,fHi:'',fLo:'',noF:false,noE:false,rk:false,fv:false,sg:'',yr:[],like:null,g:'all',q:'',limit:100});$('q').value='';syncF();saveF();render()});
+$('fReset').addEventListener('click',()=>{Object.assign(st,{j:'all',sort:'rec',min:0,fHi:'',fLo:'',noF:false,noE:false,rk:false,fv:false,sg:'',yr:[],yu:false,like:null,g:'all',q:'',limit:100});$('q').value='';syncF();saveF();render()});
 document.querySelectorAll('.chip[data-v]').forEach(b=>b.addEventListener('click',()=>{st.view=b.dataset.v;st.limit=100;document.querySelectorAll('.chip[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
 $('oct').addEventListener('change',()=>{st.limit=100;render()});$('keys').addEventListener('change',()=>{st.limit=100;render()});
-$('fYr').addEventListener('change',()=>{st.yr=[...$('fYr').querySelectorAll('input:checked')].map(x=>x.value);$('fYrS').textContent=yrText();st.limit=100;saveF();render()});
-$('fYr').addEventListener('click',e=>{if(!e.target.closest('.mclr'))return;$('fYr').querySelectorAll('input').forEach(x=>x.checked=false);$('fYr').dispatchEvent(new Event('change'))});
-document.addEventListener('click',e=>{const d=$('fYrD');if(d.open&&!d.contains(e.target))d.open=false});
-$('fYrD').addEventListener('keydown',e=>{if(e.key==='Escape'){$('fYrD').open=false;$('fYrD').querySelector('summary').focus()}});
+{const mx=Math.max(...Object.values(yrCnt),1);let h='';for(let y=YMIN;y<=YMAX;y++)h+=`<span data-y="${y}" style="height:${Math.max(2,Math.round(Math.sqrt((yrCnt[y]||0)/mx)*100))}%" title="${y}${y===YMIN?'年以前':'年'}：${yrCnt[y]||0}曲"></span>`;$('yrHist').innerHTML=h;$('yrMinL').textContent=YMIN+'年以前';$('yrMaxL').textContent=YMAX+'年'}
+let yrTm=null;
+for(const id of ['yrLo','yrHi'])$(id).addEventListener('input',()=>{let lo=+$('yrLo').value,hi=+$('yrHi').value;
+  if(lo>hi){if(id==='yrLo')$('yrLo').value=lo=hi;else $('yrHi').value=hi=lo}
+  // つまみが重なったら、あとから動かした方を上に出す
+  $('yrLo').style.zIndex=id==='yrLo'?3:2;$('yrHi').style.zIndex=id==='yrHi'?3:2;
+  yrDraw();clearTimeout(yrTm);yrTm=setTimeout(()=>{st.yr=lo<=YMIN&&hi>=YMAX?[]:[lo,hi];st.limit=100;saveF();render()},120)});
+$('fYu').addEventListener('change',()=>{st.yu=$('fYu').checked;st.limit=100;saveF();render()});
 $('q').addEventListener('input',()=>{st.q=$('q').value;st.limit=100;render()});
 $('more').addEventListener('click',()=>{st.limit+=100;render()});
 $('near').addEventListener('click',e=>{const b=e.target.closest('.nearb');if(!b)return;st.q=b.dataset.a;$('q').value=st.q;st.view='song';st.limit=100;document.querySelectorAll('.chip[data-v]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='song'));render();$('head').scrollIntoView({behavior:'smooth',block:'start'})});
