@@ -122,6 +122,7 @@ label{font-size:14px;color:var(--mute);display:block}
 .yrs input[type=range]::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:var(--pink);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--pink);cursor:grab}
 .yrs input[type=range]:focus-visible{outline:none}.yrs input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1.5px var(--pink),0 0 0 5px #ff8fb6}
 .yrscale{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 2px}
+.yrsel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end;margin-top:8px;max-width:420px}.yrsel>span{padding-bottom:10px;color:var(--mute)}
 select,input[type=text]{font:inherit;font-size:16px;min-height:44px;width:100%;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .sel3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .small{font-size:13px;color:var(--mute);margin:10px 0 0}
@@ -314,6 +315,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <div class="yrhead"><span class="mlab" id="yrL">発売年</span><b id="yrT">すべての年</b><label class="chk"><input type="checkbox" id="fYu">発売年がわからない曲も出す</label></div>
     <div class="yrs"><div class="yrhist" id="yrHist" aria-hidden="true"></div><div class="yrtrack" aria-hidden="true"><i id="yrFill"></i></div><input type="range" id="yrLo" step="1" aria-label="発売年（いつから）"><input type="range" id="yrHi" step="1" aria-label="発売年（いつまで）"></div>
     <div class="yrscale" aria-hidden="true"><span id="yrMinL"></span><span id="yrMaxL"></span></div>
+    <div class="yrsel"><label>いつから<select id="yrLoS"></select></label><span aria-hidden="true">〜</span><label>いつまで<select id="yrHiS"></select></label></div>
   </div>
   <div class="checks">
     <label class="chk"><input type="checkbox" id="keys">キー変更もOK</label>
@@ -844,7 +846,7 @@ const yrDraw=()=>{const lo=+$('yrLo').value,hi=+$('yrHi').value,a=Math.min(lo,hi
   $('yrFill').style.left=(a-YMIN)/W*100+'%';$('yrFill').style.right=(YMAX-b)/W*100+'%';
   $('yrHist').querySelectorAll('span').forEach(x=>x.classList.toggle('on',+x.dataset.y>=a&&+x.dataset.y<=b));
   const on=a>YMIN||b<YMAX;$('yrT').textContent=!on?'すべての年':a===b?a+'年':a<=YMIN?b+'年まで':b>=YMAX?a+'年〜':a+'年〜'+b+'年';$('fYu').disabled=!on;
-  $('yrLo').setAttribute('aria-valuetext',a+'年から');$('yrHi').setAttribute('aria-valuetext',b+'年まで')};
+  $('yrLoS').value=a;$('yrHiS').value=b;$('yrLo').setAttribute('aria-valuetext',a+'年から');$('yrHi').setAttribute('aria-valuetext',b+'年まで')};
 const yrSync=()=>{if(!Array.isArray(st.yr)||st.yr.length!==2||!st.yr.every(Number.isFinite))st.yr=[];const [a,b]=st.yr.length?st.yr:[YMIN,YMAX];
   for(const id of ['yrLo','yrHi']){$(id).min=YMIN;$(id).max=YMAX}$('yrLo').value=Math.max(YMIN,a);$('yrHi').value=Math.min(YMAX,b);$('fYu').checked=!!st.yu;yrDraw()};
 const syncF=()=>{$('fSort').value=st.sort;$('fMin').value=st.min;$('fHi').value=st.fHi;$('fLo').value=st.fLo;$('fNoF').checked=st.noF;$('fNoE').checked=st.noE;$('fRk').checked=st.rk;$('fFav').checked=st.fv;$('fSung').value=st.sg;yrSync();document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===st.g))};
@@ -908,13 +910,16 @@ $('genres').addEventListener('click',e=>{const b=e.target.closest('.chip[data-j]
 $('fReset').addEventListener('click',()=>{Object.assign(st,{j:'all',sort:'rec',min:0,fHi:'',fLo:'',noF:false,noE:false,rk:false,fv:false,sg:'',yr:[],yu:false,like:null,g:'all',q:'',limit:100});$('q').value='';syncF();saveF();render()});
 document.querySelectorAll('.chip[data-v]').forEach(b=>b.addEventListener('click',()=>{st.view=b.dataset.v;st.limit=100;document.querySelectorAll('.chip[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
 $('oct').addEventListener('change',()=>{st.limit=100;render()});$('keys').addEventListener('change',()=>{st.limit=100;render()});
-{const mx=Math.max(...Object.values(yrCnt),1);let h='';for(let y=YMIN;y<=YMAX;y++)h+=`<span data-y="${y}" style="height:${Math.max(2,Math.round(Math.sqrt((yrCnt[y]||0)/mx)*100))}%" title="${y}${y===YMIN?'年以前':'年'}：${yrCnt[y]||0}曲"></span>`;$('yrHist').innerHTML=h;$('yrMinL').textContent=YMIN+'年以前';$('yrMaxL').textContent=YMAX+'年'}
+{const mx=Math.max(...Object.values(yrCnt),1);let h='';for(let y=YMIN;y<=YMAX;y++)h+=`<span data-y="${y}" style="height:${Math.max(2,Math.round(Math.sqrt((yrCnt[y]||0)/mx)*100))}%" title="${y}${y===YMIN?'年以前':'年'}：${yrCnt[y]||0}曲"></span>`;$('yrHist').innerHTML=h;$('yrMinL').textContent=YMIN+'年以前';{let a='',b='';for(let y=YMIN+1;y<=YMAX;y++)a+=`<option value="${y}">${y}年</option>`;for(let y=YMAX-1;y>=YMIN;y--)b+=`<option value="${y}">${y===YMIN?y+'年以前':y+'年'}</option>`;$('yrLoS').innerHTML=`<option value="${YMIN}">指定なし</option>`+a;$('yrHiS').innerHTML=`<option value="${YMAX}">指定なし</option>`+b}$('yrMaxL').textContent=YMAX+'年'}
 let yrTm=null;
 for(const id of ['yrLo','yrHi'])$(id).addEventListener('input',()=>{let lo=+$('yrLo').value,hi=+$('yrHi').value;
   if(lo>hi){if(id==='yrLo')$('yrLo').value=lo=hi;else $('yrHi').value=hi=lo}
   // つまみが重なったら、あとから動かした方を上に出す
   $('yrLo').style.zIndex=id==='yrLo'?3:2;$('yrHi').style.zIndex=id==='yrHi'?3:2;
   yrDraw();clearTimeout(yrTm);yrTm=setTimeout(()=>{st.yr=lo<=YMIN&&hi>=YMAX?[]:[lo,hi];st.limit=100;saveF();render()},120)});
+for(const [sid,rid] of [['yrLoS','yrLo'],['yrHiS','yrHi']])$(sid).addEventListener('change',()=>{const v=+$(sid).value;$(rid).value=v;
+  if(+$('yrLo').value>+$('yrHi').value){if(rid==='yrLo')$('yrHi').value=v;else $('yrLo').value=v}
+  $(rid).dispatchEvent(new Event('input'))});
 $('fYu').addEventListener('change',()=>{st.yu=$('fYu').checked;st.limit=100;saveF();render()});
 $('q').addEventListener('input',()=>{st.q=$('q').value;st.limit=100;render()});
 $('more').addEventListener('click',()=>{st.limit+=100;render()});
