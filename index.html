@@ -464,7 +464,9 @@ const logAdj=(s,sh)=>{if(s.songs||!st.log.length)return {p:0,why:[]};const L=log
   return {p,why:out}};
 const FEEL={easy:'楽に歌えた',ok:'ちょうどいい',hard:'きつかった'};
 const lastLog=s=>st.log.find(x=>x.t===s.t&&x.a===s.a);
-const myKeyOf=s=>{const f=fkey(s);if(st.kkey[f]!=null)return {k:st.kkey[f],w:'my'};const L=lastLog(s);if(L)return {k:L.k,w:'log'};const fv=st.fav[f];return fv?{k:fv.k,w:'fav'}:null};
+// 前回「きつかった」なら、前回のキーより下で一番点数のよいキー
+const logKey=(s,L)=>L.f!=='hard'?L.k:Math.max(-7,s?Math.min(L.k-1,fit(s,false,true).k):L.k-1);
+const myKeyOf=s=>{const f=fkey(s);if(st.kkey[f]!=null)return {k:st.kkey[f],w:'my'};const L=lastLog(s);if(L)return {k:logKey(s,L),w:'log'};const fv=st.fav[f];return fv?{k:fv.k,w:'fav'}:null};
 try{const f=JSON.parse(localStorage.getItem('karaokeFilter')||'{}');for(const k of FKEYS)if(f[k]!==undefined)st[k]=f[k];if(f.sv===undefined&&st.sort==='score')st.sort='rec'}catch(e){}
 const saveF=()=>{try{localStorage.setItem('karaokeFilter',JSON.stringify(Object.fromEntries(FKEYS.map(k=>[k,st[k]]))))}catch(e){}};
 const save=()=>{try{localStorage.setItem('karaokeVoice2',JSON.stringify({low:st.low,lowC:st.lowC,high:st.high,lim:st.lim,fals:st.fals,bright:st.bright,stab:st.stab,hist:st.hist,voiced:st.voiced,notes:st.notes,clar:st.clar,h12:st.h12,vcv:st.vcv,vib:st.vib,sample:st.sample,mine:st.mine}))}catch(e){}};
@@ -702,7 +704,7 @@ const prHistL=(()=>{try{return JSON.parse(localStorage.getItem('karaokePrac')||'
 const prSaveH=()=>{try{localStorage.setItem('karaokePrac',JSON.stringify(prHistL.slice(0,50)))}catch(e){}};
 const PR={tone:1.3,gap:0.35,sing:3.0,skip:0.6,rest:0.7,ok:30};
 const prTend=d=>d==null?'':Math.abs(d)<12?'ずれのくせはほとんどない':d>0?`高めにずれやすい（平均 ${Math.round(d)}セント高い）`:`低めにずれやすい（平均 ${Math.round(-d)}セント低い）`;
-const prDevText=d=>Math.abs(d)<=PR.ok?`ほぼぴったり（${d>0?'+':''}${Math.round(d)}セント）`:`${d>0?'高い':'低い'}（${d>0?'+':''}${Math.round(d)}セント）`;
+const prDevText=d=>Math.abs(d)>100?`別の音になった（約${Math.round(Math.abs(d)/100)}半音${d>0?'高い':'低い'}）`:Math.abs(d)<=PR.ok?`ほぼぴったり（${d>0?'+':''}${Math.round(d)}セント）`:`${d>0?'高い':'低い'}（${d>0?'+':''}${Math.round(d)}セント）`;
 const prHistR=()=>{const el=$('prHist');el.hidden=!prHistL.length;$('prHl').innerHTML=prHistL.slice(0,10).map(x=>`<li>${esc(x.d)}・${x.mode==='up'?'半音ずつ上がる':'ばらばらの音'}・${x.n}音・<b>${x.sc}点</b>${x.dev!=null?'・'+prTend(x.dev):''}</li>`).join('')};
 const prTargets=()=>{let lo=Math.min(st.lowC,st.high),hi=Math.max(st.lowC,st.high);if(hi-lo<4){lo=Math.max(st.low,lo-2);hi=Math.min(st.lim,hi+2)}
   if(prMode==='up'){const out=[];for(let m=lo;m<=hi&&out.length<16;m++)out.push(m);return out}
@@ -722,12 +724,12 @@ const prFinishNote=()=>{const n=pr.cur,dv=n.pts.filter(([t,d])=>t>=PR.skip&&d!=n
   pr.res.push({m:n.m,sc,dev:med,voiced:dv.length/tot});$('prD').textContent=med==null?'声が拾えませんでした':`${sc}点・${prDevText(med)}`};
 const prEnd=done=>{if(!pr)return;clearInterval(pr.iv);pr.stream&&pr.stream.getTracks().forEach(t=>t.stop());try{pr.ac.close()}catch(e){}
   const res=pr.res,mode=pr.mode;pr=null;$('prGo').textContent='練習を始める';$('prGo').classList.remove('on');$('prLive').hidden=true;$('prCv').hidden=true;
-  const ok=res.filter(r=>r.dev!=null);if(!res.length){$('prRes').innerHTML='';return}
+  const ok=res.filter(r=>r.dev!=null&&Math.abs(r.dev)<=100);if(!res.length){$('prRes').innerHTML='';return}
   const sc=Math.round(res.reduce((a,r)=>a+r.sc,0)/res.length),avg=a=>a.reduce((x,y)=>x+y,0)/a.length,dev=ok.length?avg(ok.map(r=>r.dev)):null;
   let reg='';if(ok.length>=4){const s=[...ok].sort((a,b)=>a.m-b.m),h=Math.floor(s.length/2),lo=avg(s.slice(0,h).map(r=>r.dev)),hi=avg(s.slice(s.length-h).map(r=>r.dev));
     if(hi-lo<=-20)reg='高い音ほど低めになりやすい。高い音はお手本よりも少し上をねらうつもりで出すと合いやすい';else if(hi-lo>=20)reg='高い音ほど高めになりやすい。高い音で力みすぎていないか気をつけて';}
-  const worst=ok.filter(r=>Math.abs(r.dev)>PR.ok).sort((a,b)=>Math.abs(b.dev)-Math.abs(a.dev)).slice(0,3);
-  $('prRes').innerHTML=`<p class="prbig">${done?'練習の結果':'途中までの結果'}：${sc}点</p>${dev!=null?`<p>くせ：${prTend(dev)}</p>`:''}${reg?`<p>${reg}</p>`:''}${worst.length?`<p>ずれが大きかった音：${worst.map(r=>`${toName(r.m)}（${r.dev>0?'+':''}${Math.round(r.dev)}セント）`).join('、')}</p>`:''}<ol>${res.map(r=>`<li>${toName(r.m)}：<b>${r.sc}点</b>${r.dev!=null?'・'+prDevText(r.dev):'・声が拾えませんでした'}</li>`).join('')}</ol><p class="small" style="color:#cfaebf">点数は、伸ばした3秒のうちお手本から±${PR.ok}セント（半音の3割）以内に入っていた時間の割合です。</p>`;
+  const worst=res.filter(r=>r.dev!=null).filter(r=>Math.abs(r.dev)>PR.ok).sort((a,b)=>Math.abs(b.dev)-Math.abs(a.dev)).slice(0,3);
+  $('prRes').innerHTML=`<p class="prbig">${done?'練習の結果':'途中までの結果'}：${sc}点</p>${dev!=null?`<p>くせ：${prTend(dev)}${ok.length<res.length?'（別の音になったものは除いて計算）':''}</p>`:''}${reg?`<p>${reg}</p>`:''}${worst.length?`<p>ずれが大きかった音：${worst.map(r=>`${toName(r.m)}（${Math.abs(r.dev)>100?`約${Math.round(Math.abs(r.dev)/100)}半音${r.dev>0?'高い':'低い'}`:`${r.dev>0?'+':''}${Math.round(r.dev)}セント`}）`).join('、')}</p>`:''}<ol>${res.map(r=>`<li>${toName(r.m)}：<b>${r.sc}点</b>${r.dev!=null?'・'+prDevText(r.dev):'・声が拾えませんでした'}</li>`).join('')}</ol><p class="small" style="color:#cfaebf">点数は、伸ばした3秒のうちお手本から±${PR.ok}セント（半音の3割）以内に入っていた時間の割合です。</p>`;
   if(res.length>=3){const d=new Date();prHistL.unshift({d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,mode,n:res.length,sc,dev:dev==null?null:Math.round(dev)});prSaveH();prHistR()}};
 const prStart=async()=>{
   if(timer||busy){$('prRes').textContent='音域の測定中は練習できません。測定を止めてから始めてください。';return}
@@ -745,7 +747,7 @@ const prStart=async()=>{
   pr.iv=setInterval(()=>{if(!pr)return;const t=ac.currentTime-pr.t0;
     if(pr.ph==='tone'){if(t>=PR.tone+PR.gap){pr.ph='sing';pr.ts=ac.currentTime;$('prS').textContent=`${pr.i+1}/${pr.list.length}・いま「あー」と伸ばして`}return}
     if(pr.ph==='sing'){const ts=ac.currentTime-pr.ts;if(ts>=PR.sing){pr.ph='rest';pr.tr=ac.currentTime;prFinishNote();$('prS').textContent=`${pr.i+1}/${pr.list.length}・おわり`;prDraw();return}
-      pr.an.getFloatTimeDomainData(pr.buf);const R=detect(pr.buf,ac.sampleRate,0.008,0.8);let d=null;
+      pr.an.getFloatTimeDomainData(pr.buf);const R=detect(pr.buf,ac.sampleRate,0.004,0.8);let d=null;
       if(R){const c=1200*Math.log2(R.f/(440*2**((pr.cur.m-69)/12)));d=c-1200*Math.round(c/1200)}
       pr.cur.pts.push([ts,d]);if(d!=null)$('prD').textContent=prDevText(d);prDraw();return}
     if(pr.ph==='rest'&&ac.currentTime-pr.tr>=PR.rest)next()},40)};
@@ -1097,10 +1099,10 @@ const kara={t:'all',open:false};
 const kBig=(k,o)=>(k===0?'原曲':(k>0?'+':'−')+Math.abs(k));
 const kItem=(x,i)=>{const L=x.logs[0],s=kara.m.get(x.t+'\u0000'+x.a),f=x.t+'\u0000'+x.a;
     const rc=st.kkey[f]==null&&!L&&!x.fav&&s?fit(s,$('oct').checked,true):null;
-    const w=st.kkey[f]!=null?'my':L?'log':x.fav?'fav':rc?'rec':'none',k=w==='my'?st.kkey[f]:w==='log'?L.k:w==='fav'?x.fav.k:w==='rec'?rc.k:0,o=x.fav?x.fav.o:rc?rc.o:0;
-    const prev=L&&w!=='log'&&L.k!==k?`<i>前回は${kBig(L.k)}</i>`:'';
+    const w=st.kkey[f]!=null?'my':L?'log':x.fav?'fav':rc?'rec':'none',k=w==='my'?st.kkey[f]:w==='log'?logKey(s,L):w==='fav'?x.fav.k:w==='rec'?rc.k:0,o=x.fav?x.fav.o:rc?rc.o:0;
+    const prev=L&&L.k!==k?`<i>前回は${kBig(L.k)}</i>`:'';
     const last=L?`<span class="kl">前回 ${esc(L.d.replace(/^\d+\//,''))}${L.f?` <span class="feel ${L.f}">${FEEL[L.f]}</span>`:''}${L.sc!=null?'・'+L.sc+'点':''}${x.logs.length>1?`（${x.logs.length}回${x.best!=null?'・最高 '+x.best+'点':''}）`:''}</span>${L.memo?`<span class="km">${esc(L.memo)}</span>`:''}`:'<span class="kl">まだ歌った記録なし</span>';
-    return `<li data-i="${i}"><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}${x.want?'<span class="kwant">覚えたい</span>':''}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}${tipBox(s,k)}</div><div class="kkey"><small>入れるキー</small><div class="kstep"><button type="button" data-d="-1" aria-label="キーを1つ下げる"${k<=-7?' disabled':''}>−</button><b data-k="${k}">${kBig(k)}</b><button type="button" data-d="1" aria-label="キーを1つ上げる"${k>=7?' disabled':''}>＋</button></div>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}<i class="kw">${w==='my'?'自分で決めたキー':w==='log'?'前回歌ったキー':w==='fav'?'☆登録時のおすすめ':w==='rec'?'あなたへのおすすめ':'原曲キー'}</i>${prev}${w==='my'?'<button type="button" class="kreset">決めたキーを消す</button>':''}</div></li>`};
+    return `<li data-i="${i}"><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}${x.want?'<span class="kwant">覚えたい</span>':''}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}${tipBox(s,k)}</div><div class="kkey"><small>入れるキー</small><div class="kstep"><button type="button" data-d="-1" aria-label="キーを1つ下げる"${k<=-7?' disabled':''}>−</button><b data-k="${k}">${kBig(k)}</b><button type="button" data-d="1" aria-label="キーを1つ上げる"${k>=7?' disabled':''}>＋</button></div>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}<i class="kw">${w==='my'?'自分で決めたキー':w==='log'?(L.f==='hard'&&L.k!==k?'前回きつかったので下げたキー':'前回歌ったキー'):w==='fav'?'☆登録時のおすすめ':w==='rec'?'あなたへのおすすめ':'原曲キー'}</i>${prev}${w==='my'?'<button type="button" class="kreset">決めたキーを消す</button>':''}</div></li>`};
 const renderKara=()=>{const m=SMAP(),g=new Map();
   st.log.forEach((e,i)=>{const k=e.t+'\u0000'+e.a;let x=g.get(k);if(!x){x={t:e.t,a:e.a,logs:[],li:i};g.set(k,x)}x.logs.push(e)});
   for(const k of Object.keys(st.fav)){if(!g.has(k)){const [t,a]=k.split('\u0000');g.set(k,{t,a,logs:[],li:1e9})}g.get(k).fav=st.fav[k]}
