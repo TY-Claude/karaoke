@@ -479,10 +479,16 @@ kb.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-m]');if(r)
 
 // ---------- analysis ----------
 const rmsOf=x=>{let r=0;for(let i=0;i<x.length;i++)r+=x[i]*x[i];return Math.sqrt(r/x.length)};
+const DTF={M:0};
 const detect=(x,sr,gate,th=0.8)=>{
   const N=x.length;if(rmsOf(x)<gate)return null;
-  const tmin=Math.floor(sr/1200),tmax=Math.min(Math.floor(sr/60),N>>1),W=N-tmax,nsdf=new Float32Array(tmax+2);
-  for(let t=tmin;t<=tmax;t++){let r=0,m=0;for(let i=0;i<W;i++){const a=x[i],b=x[i+t];r+=a*b;m+=a*a+b*b}nsdf[t]=m?2*r/m:0}
+  const tmin=Math.floor(sr/1200),tmax=Math.min(Math.floor(sr/60),N>>1),W=N-tmax;let M=1;while(M<N+W)M<<=1;
+  if(DTF.M!==M){DTF.M=M;DTF.ar=new Float32Array(M);DTF.ai=new Float32Array(M);DTF.br=new Float32Array(M);DTF.bi=new Float32Array(M)}
+  if(!DTF.cs||DTF.cs.length<N+1)DTF.cs=new Float64Array(N+1);
+  const {ar,ai,br,bi,cs}=DTF;ar.fill(0);ai.fill(0);br.fill(0);bi.fill(0);for(let i=0;i<W;i++)ar[i]=x[i];for(let i=0;i<N;i++)br[i]=x[i];
+  fft(ar,ai);fft(br,bi);for(let k=0;k<M;k++){const r=ar[k]*br[k]+ai[k]*bi[k],q=ar[k]*bi[k]-ai[k]*br[k];br[k]=r;bi[k]=-q}fft(br,bi);
+  cs[0]=0;for(let i=0;i<N;i++)cs[i+1]=cs[i]+x[i]*x[i];const e0=cs[W],nsdf=new Float32Array(tmax+2);
+  for(let t=tmin;t<=tmax;t++){const m=e0+cs[t+W]-cs[t];nsdf[t]=m?2*(br[t]/M)/m:0}
   let mx=0;for(let t=tmin;t<=tmax;t++)if(nsdf[t]>mx)mx=nsdf[t];if(mx<th)return null;
   let t=tmin;while(t<tmax&&nsdf[t]>0)t++;
   for(;t<tmax;t++)if(nsdf[t]>=0.9*mx&&nsdf[t]>=nsdf[t-1]&&nsdf[t]>=nsdf[t+1])break;
@@ -509,6 +515,37 @@ const salPitch=(x,sr)=>{const N=x.length,Z=SAL;if(!Z.win||Z.win.length!==N){Z.wi
   let bi=0;for(let j=1;j<NB;j++)if(sal[j]>sal[bi])bi=j;
   let off=0;if(bi>0&&bi<NB-1){const a=sal[bi-1],b=sal[bi],c=sal[bi+1],d=a-2*b+c;off=d?0.5*(a-c)/d:0}
   return {m:B0+(bi+off)/10,s:sal[bi]}};
+// 録音を読み込んだとき：伸びる音は残し、ドラムのような一瞬の音を弱める（時間方向と周波数方向の中央値で分ける）
+const hpss=async(x,sr,prog)=>{const n=2048,hop=1024,kt=17,kf=17,ht=8,hf=8,nb=n/2+1,nf=Math.max(0,Math.floor((x.length-n)/hop)+1),k0=Math.floor(100*n/sr),k1=Math.min(nb-1,Math.ceil(6000*n/sr));
+  const win=new Float32Array(n);for(let i=0;i<n;i++)win[i]=Math.sqrt(0.5-0.5*Math.cos(2*Math.PI*i/n));
+  const RR=[],II=[],MM=[];for(let i=0;i<kt;i++){RR.push(new Float32Array(nb));II.push(new Float32Array(nb));MM.push(new Float32Array(nb))}
+  const re=new Float32Array(n),im=new Float32Array(n),o=new Float32Array(x.length),bt=new Float32Array(kt),bf=new Float32Array(kf),med=a=>{a.sort();return a[a.length>>1]};
+  const stft=f=>{const s=f%kt,R=RR[s],I=II[s],M=MM[s];for(let i=0;i<n;i++){re[i]=x[f*hop+i]*win[i];im[i]=0}fft(re,im);for(let k=k0;k<=k1;k++){R[k]=re[k];I[k]=im[k];M[k]=Math.hypot(re[k],im[k])}};
+  const out=f=>{const s=f%kt,M=MM[s];re.fill(0);im.fill(0);
+    for(let k=k0;k<=k1;k++){for(let j=-ht,c=0;j<=ht;j++,c++)bt[c]=MM[Math.min(nf-1,Math.max(0,f+j))%kt][k];const H=med(bt);
+      for(let j=-hf,c=0;j<=hf;j++,c++){const kk=k+j;bf[c]=kk<k0||kk>k1?0:M[kk]}const P=med(bf),h2=H*H,p2=P*P,m=h2+p2>0?h2/(h2+p2):0;
+      re[k]=RR[s][k]*m;im[k]=-II[s][k]*m;re[n-k]=re[k];im[n-k]=-im[k]}
+    fft(re,im);for(let i=0;i<n;i++)o[f*hop+i]+=re[i]/n*win[i]};
+  for(let f=0;f<nf;f++){stft(f);if(f>=ht)out(f-ht);if(f%300===0){prog&&prog(f/nf);await new Promise(r=>setTimeout(r,0))}}
+  for(let f=Math.max(0,nf-ht);f<nf;f++)out(f);return o};
+// 録音を読み込んだとき：フレームごとの音の高さの候補から、なめらかにつながる「歌のメロディの線」をまとめて選ぶ
+const melTrack=async(d,sr,N,hop,gate,vlo,vhi,prog)=>{const fr=[];
+  for(let i=0,c=0;i+N<=d.length;i+=hop,c++){const x=d.subarray(i,i+N);if(rmsOf(x)<gate){fr.push(null);continue}
+    const R=detect(x,sr,0,0),P=salPitch(x,sr),top=[];if(P){const {sal,NB,B0}=SAL;for(let j=1;j<NB-1;j++)if(sal[j]>sal[j-1]&&sal[j]>=sal[j+1])top.push([B0+j/10,sal[j]]);top.sort((a,b)=>b[1]-a[1]);top.length=Math.min(5,top.length)}
+    fr.push({nm:R?69+12*Math.log2(R.f/440):null,nc:R?R.c:0,ss:P?P.s:0,top});if(c%100===0){prog&&prog(i/d.length);await new Promise(r=>setTimeout(r,0))}}
+  const ss=fr.filter(o=>o&&o.ss).map(o=>o.ss).sort((a,b)=>a-b),ref=ss[Math.floor(ss.length*0.9)]||1,T=fr.length;
+  const C=fr.map(o=>{const c=[];if(!o)return c;for(const [m,s] of o.top)if(m>=vlo&&m<=vhi)c.push({m,e:Math.log(s/ref)});
+    if(o.nm!=null&&o.nc>=0.5&&o.nm>=vlo&&o.nm<=vhi){const q=c.find(q=>Math.abs(q.m-o.nm)<0.3);if(q)q.e+=o.nc;else c.push({m:o.nm,e:Math.log(Math.max(1e-3,(o.ss||ref*0.1)/ref))+o.nc})}return c});
+  // 0番＝歌っていない状態。音の跳びが大きいほど、歌い出し・歌い終わりが多いほど不利にする
+  const UV=Math.log(0.35),SW=8,JP=0.35;let prev=[{sc:0,m:null}];const BP=[],MS=[];
+  for(let t=0;t<T;t++){const cur=[{sc:-1e9,bp:0,m:null}];for(let j=0;j<prev.length;j++){const v=prev[j].sc+UV;if(v>cur[0].sc){cur[0].sc=v;cur[0].bp=j}}
+    for(const c of C[t]){let best=-1e9,bp=0;for(let j=0;j<prev.length;j++){const p=prev[j],dm=p.m==null?0:Math.abs(c.m-p.m),v=p.sc+(p.m==null?-SW:-JP*dm-(dm>2?1:0));if(v>best){best=v;bp=j}}cur.push({sc:best+c.e,bp,m:c.m})}
+    let mx=-1e9;for(const s of cur)if(s.sc>mx)mx=s.sc;for(const s of cur)s.sc-=mx;BP.push(cur.map(s=>s.bp));MS.push(cur.map(s=>s.m));prev=cur}
+  let j=0,bs=-1e9;prev.forEach((s,i)=>{if(s.sc>bs){bs=s.sc;j=i}});const out=new Array(T).fill(null);
+  for(let t=T-1;t>=0;t--){const m=MS[t][j];if(m!=null){const o=fr[t];out[t]={m,c:o&&o.nm!=null&&o.nc>=0.7&&Math.abs(o.nm-m)<0.3?o.nc:0}}j=BP[t][j]}
+  // 0.19秒より短い切れ端は外す
+  for(let t=0;t<T;){if(!out[t]){t++;continue}let u=t;while(u<T&&out[u])u++;if(u-t<8)for(let k=t;k<u;k++)out[k]=null;t=u}
+  return out};
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
 const sd=a=>{const mu=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-mu)**2,0)/a.length)};
 
@@ -525,12 +562,13 @@ const endRun=()=>{const r=ses&&ses.run;if(!r||r.done2||r.d<0.5||r.c.length<6)ret
   if(r.md!=='fals'&&r.v.length>=6){const vm=r.v.reduce((a,b)=>a+b,0)/r.v.length;if(vm>0)ses.cv.push(sd(r.v)/vm)}
   if(r.d>=0.8&&n>=15){ses.runs++;const det=r.c.map((c,i)=>c-sm[i]);let z=0;for(let i=1;i<n;i++)if((det[i-1]<0)!==(det[i]<0))z++;const rate=z/2/(n*(r.dt||0.03)),ext=sd(det)*1.414;if(rate>=4&&rate<=8&&ext>=12)ses.vib.push({rate,ext})}
 };
-const feed=(x,sr,dt,live)=>{
+const feed=(x,sr,dt,live,pre)=>{
   if(live&&ses.cal<0.6){ses.cal+=dt;ses.noise.push(rmsOf(x));if(ses.cal>=0.6)ses.gate=Math.max(0.008,Math.min(0.05,median(ses.noise)*3));$('hz').textContent='まわりの音を測っています…';return}
-  const sg=st.mode==='song';let R=detect(x,sr,ses.gate,sg?0.7:0.8),m=R?69+12*Math.log2(R.f/440):0,bySal=false;
+  const sg=st.mode==='song',hasPre=pre!==undefined;let R=hasPre?null:detect(x,sr,ses.gate,sg?0.7:0.8),m=R?69+12*Math.log2(R.f/440):0,bySal=false;
   // 曲のときは伴奏が混ざるので、あなたの声域の外の音（ベース・楽器）は歌声として数えない
   const vlo=Math.max(40,st.low-2),vhi=Math.max(st.lim,st.fals||0)+3;
-  if(sg&&(!R||m<vlo||m>vhi)){R=null;
+  if(hasPre){if(pre){m=pre.m;R={f:440*2**((m-69)/12),c:pre.c};bySal=!pre.c}}
+  else if(sg&&(!R||m<vlo||m>vhi)){R=null;
     // 伴奏に埋もれて上の方法で取れないときは、倍音から目立つ旋律の高さを出す（曲の中で目立つ強さのものだけ）
     if(rmsOf(x)>=ses.gate){const P=salPitch(x,sr);if(P){const Q=ses.salv||(ses.salv=[]);Q.push(P.s);if(Q.length>3000)Q.splice(0,500);
       if(Q.length%40===0||ses.salRef==null)ses.salRef=Q.length>=60?[...Q].sort((a,b)=>a-b)[Math.floor(Q.length*0.9)]:null;
@@ -627,9 +665,13 @@ const onFile=async e=>{
     if(st.mode==='song'){const n=ab.numberOfChannels,mx=new Float32Array(d.length);for(let ch=0;ch<n;ch++){const c=ab.getChannelData(ch);for(let i=0;i<c.length;i++)mx[i]+=c[i]/n}
       try{const off=new OfflineAudioContext(1,mx.length,sr),b=off.createBuffer(1,mx.length,sr);b.copyToChannel(mx,0);const sn=off.createBufferSource();sn.buffer=b;const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=150;sn.connect(hp).connect(off.destination);sn.start();d=(await off.startRendering()).getChannelData(0)}catch(_){d=mx}}
     
+    let pre=null;
+    if(st.mode==='song'){d=await hpss(d,sr,p=>{$('msg').textContent=`伴奏のドラムの音を弱めています… ${Math.round(p*100)}%`});
+      let pk=0;for(let i=0;i<d.length;i+=7)pk=Math.max(pk,Math.abs(d[i]));
+      pre=await melTrack(d,sr,N,hop,Math.max(0.004,pk*0.04),Math.max(40,st.low-2),Math.max(st.lim,st.fals||0)+3,p=>{$('msg').textContent=`歌のメロディをたどっています… ${Math.round(p*100)}%`})}
     if(!ses)ses=newSes();ses.recent=[];ses.run=null;ses.added=false;ses.salv=[];ses.salRef=null;songSnap=st.mode==='song'?snapTake():null;const s0=ses.songT;
     let pk=0;for(let i=0;i<d.length;i+=7)pk=Math.max(pk,Math.abs(d[i]));ses.gate=Math.max(0.004,pk*0.04);
-    for(let i=0,c=0;i+N<=d.length;i+=hop,c++){feed(d.subarray(i,i+N),sr,hop/sr,false);if(c%150===0){$('msg').textContent=`解析中… ${Math.round(i/d.length*100)}%`;await new Promise(r=>setTimeout(r,0))}}
+    for(let i=0,c=0;i+N<=d.length;i+=hop,c++){feed(d.subarray(i,i+N),sr,hop/sr,false,pre?pre[c]||null:undefined);if(c%150===0){$('msg').textContent=`解析中… ${Math.round(i/d.length*100)}%`;await new Promise(r=>setTimeout(r,0))}}
     st.cur=null;showNote();const ok=commit();if(st.mode==='song')setTimeout(takeDone,0);$('hz').textContent='「あー」と伸ばすと音名が出ます';
     const mmss=x=>`${Math.floor(x/60)}分${String(Math.round(x%60)).padStart(2,'0')}秒`;
     $('msg').textContent=st.mode==='song'&&ok?`「${fileObj.name}」を解析しました。録音 ${mmss(ab.duration)} のうち、歌声をはっきり拾えたのは ${Math.round(ses.songT-s0)}秒です（前奏・間奏や、伴奏に埋もれて音の高さが取れない所は数えません）。`:ok?`「${fileObj.name}」（${MODE[st.mode]}として）を反映しました。${progress()}`:`「${fileObj.name}」から${MODE[st.mode]}の音がうまく取れませんでした。${st.mode==='song'?'':'1音ずつ伸ばした録音か、'}伴奏の小さい録音で試してください。`;
