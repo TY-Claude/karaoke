@@ -75,7 +75,7 @@ button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible
 .khead{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#1a0712;padding:6px 0 10px;z-index:1}
 .khead h2{margin:0;font-size:26px;font-weight:900}
 .ktabs{display:inline-flex;border:1.5px solid #6a3a52;border-radius:999px;padding:3px;margin-bottom:10px}
-.ktabs button{border:0;min-height:38px;padding:4px 16px}.ktabs button[aria-pressed=true]{background:#fbeef4;color:#2b0b1c}
+.ktabs button{border:0;min-height:38px;padding:4px 16px;white-space:nowrap}@media(max-width:420px){.ktabs{display:flex;width:100%}.ktabs button{flex:1 1 auto;padding:4px 8px}}.ktabs button[aria-pressed=true]{background:#fbeef4;color:#2b0b1c}
 .ktools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .ktools input,.ktools select{font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border-radius:12px;border:1.5px solid #6a3a52;background:#2b0b1c;color:#fbeef4}
 .kcnt{color:#cfaebf;font-size:14px;margin:10px 0 4px}
@@ -189,6 +189,9 @@ ol.songs{list-style:none;margin:0;padding:0}
 [hidden]{display:none!important}
 .star{font:inherit;font-size:20px;line-height:1;min-height:32px;min-width:32px;padding:0 4px;margin-right:4px;border:0;border-radius:6px;background:none;color:var(--mute);vertical-align:-2px;cursor:pointer}
 .star[aria-pressed=true]{color:#f2b400}
+.wantb{font:inherit;font-size:12px;line-height:1.2;min-height:26px;padding:2px 9px;margin-top:4px;border:1.5px solid var(--line,#ddd);border-radius:999px;background:none;color:var(--mute);cursor:pointer;white-space:nowrap}
+.wantb[aria-pressed=true]{border-color:#3d7fd6;background:#eaf2fd;color:#1f5fb4;font-weight:700}
+.kwant{display:inline-block;font-size:12px;font-weight:700;color:#9cc4ff;border:1px solid #5d84bd;border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:3px}
 .favk{display:block;color:#c98f00;font-size:13px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
 .acts button,.likebar button{font-size:14px;min-height:40px;padding:4px 14px;border-color:var(--line);color:var(--ink)}
@@ -204,7 +207,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .add .wide{grid-column:1/-1}
 .add button{color:var(--ink);border-color:var(--line)}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.ctrls{justify-content:flex-start}}
-@media(max-width:420px){.song{grid-template-columns:2.6em minmax(0,1fr) auto}.sc{font-size:22px}.chk{margin-left:0}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.reset{margin-left:0}}
+@media(max-width:420px){.song{grid-template-columns:2.6em minmax(0,1fr) auto}.sc{font-size:22px}.chk{margin-left:0}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.reset{margin-left:0}.pv{white-space:normal}.wantb{padding:2px 7px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -212,11 +215,11 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <header class="band"><div class="wrap">
 <h1>カラオケ声域診断</h1>
 <p class="lead">声を出して音域・声の明るさ・音程の安定度を測り、歌いやすい曲とおすすめのキーを出します。</p>
-<button type="button" id="karaBtn" class="karab">カラオケ用の画面（持ち歌と歌った曲）</button>
+<button type="button" id="karaBtn" class="karab">カラオケ用の画面（持ち歌・覚えたい曲・歌った曲）</button>
 </div></header>
 <div class="kara" id="kara" role="dialog" aria-modal="true" aria-labelledby="karaH" hidden><div class="kwrap">
   <div class="khead"><h2 id="karaH">カラオケ用</h2><button type="button" id="karaX">閉じる</button></div>
-  <div class="ktabs" role="group" aria-label="表示する曲"><button type="button" data-kt="all" aria-pressed="true">ぜんぶ</button><button type="button" data-kt="fav" aria-pressed="false">持ち歌</button><button type="button" data-kt="log" aria-pressed="false">歌った曲</button></div>
+  <div class="ktabs" role="group" aria-label="表示する曲"><button type="button" data-kt="all" aria-pressed="true">ぜんぶ</button><button type="button" data-kt="fav" aria-pressed="false">持ち歌</button><button type="button" data-kt="want" aria-pressed="false">覚えたい</button><button type="button" data-kt="log" aria-pressed="false">歌った曲</button></div>
   <div class="ktools"><input type="text" id="kQ" placeholder="曲名・アーティストで探す" aria-label="曲名・アーティストで探す"><select id="kSort" aria-label="並べ替え"><option value="new">最近歌った順</option><option value="title">曲名順</option><option value="score">点数が高い順</option></select></div>
   <p class="kcnt" id="kCnt"></p>
   <ol class="klist" id="kList"></ol>
@@ -322,6 +325,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <label class="chk"><input type="checkbox" id="oct">オクターブ違いも試す</label>
     <label class="chk"><input type="checkbox" id="fNoF">裏声を使わない曲だけ</label>
     <label class="chk"><input type="checkbox" id="fFav"><span id="favLab">持ち歌だけ</span></label>
+    <label class="chk"><input type="checkbox" id="fWant"><span id="wantLab">覚えたい曲だけ</span></label>
     <label class="chk"><input type="checkbox" id="fRk">カラオケランキングの曲だけ</label>
     <label class="chk"><input type="checkbox" id="fNoE">概算の曲を除く</label>
     <button type="button" class="reset" id="fReset">条件をリセット</button>
@@ -401,7 +405,7 @@ const sampleHist=()=>{const h={};for(let m=50;m<=67;m++)h[m]=+(3*Math.exp(-(((m-
 const load=()=>{try{return JSON.parse(localStorage.getItem('karaokeVoice2')||'null')}catch(e){return null}};
 const saved=load()||{};
 const st={low:saved.low??47,lowC:saved.lowC??50,high:saved.high??66,lim:saved.lim??69,fals:saved.fals===undefined?74:saved.fals,bright:saved.bright??0.45,stab:saved.stab??72,hist:saved.hist||sampleHist(),voiced:saved.voiced??0,notes:saved.notes??0,clar:saved.clar??0.94,h12:saved.h12??5,vcv:saved.vcv??0.12,vib:saved.vib||{rate:5.5,ext:28,share:0.4},view:'song',limit:100,j:'all',sort:'rec',min:0,fHi:'',fLo:'',noF:false,noE:false,rk:false,sample:saved.sample??true,mine:saved.mine||(()=>{try{return JSON.parse(localStorage.getItem('karaokeVoice')||'{}').mine||[]}catch(e){return []}})(),g:'all',mode:'chest',cur:null,q:''};
-const FKEYS=['j','sort','min','fHi','fLo','noF','noE','rk','g','fv','sv','sg','yr','yu'];st.sv=1;st.sg='';st.yr=[];st.yu=false;
+const FKEYS=['j','sort','min','fHi','fLo','noF','noE','rk','g','fv','wv','sv','sg','yr','yu'];st.sv=1;st.sg='';st.yr=[];st.yu=false;
 // 発売年の範囲（st.yr=[いつから,いつまで]。両端のままなら絞らない）
 const YMIN=(()=>{let m=9999;for(const v of YR)if(v&&1900+v<m)m=1900+v;return Math.max(m,1980)})(),YMAX=(()=>{let m=0;for(const v of YR)if(v)m=Math.max(m,1900+v);return m})();
 const yrOn=()=>Array.isArray(st.yr)&&st.yr.length===2&&st.yr.every(Number.isFinite)&&(st.yr[0]>YMIN||st.yr[1]<YMAX);
@@ -410,6 +414,8 @@ const yrLabel=()=>{if(!yrOn())return 'すべての年';const [a,b]=st.yr;return 
 // 持ち歌：曲名と歌手 → 登録したキー
 st.fav=(()=>{try{return JSON.parse(localStorage.getItem('karaokeFav')||'{}')}catch(e){return {}}})();st.fv=false;st.like=null;
 const saveFav=()=>{try{localStorage.setItem('karaokeFav',JSON.stringify(st.fav))}catch(e){}};
+st.want=(()=>{try{const w=JSON.parse(localStorage.getItem('karaokeWant')||'{}');return w&&typeof w==='object'&&!Array.isArray(w)?w:{}}catch(e){return {}}})();st.wv=false;
+const saveWant=()=>{try{localStorage.setItem('karaokeWant',JSON.stringify(st.want))}catch(e){}};
 const fkey=s=>s.t+'\u0000'+s.a;
 // 歌った記録：[{d:日付,t,a,k:キー,f:感想,sc:点数,memo,m:その録音で測れたこと}]（新しい順）
 st.log=(()=>{try{return JSON.parse(localStorage.getItem('karaokeLog')||'[]')}catch(e){return []}})();
@@ -838,7 +844,7 @@ const fmtV=v=>v>=1e8?(v/1e8).toFixed(1)+'億回':v>=1e4?Math.round(v/1e4).toLoca
 const rkB=s=>s.rk?s.rk.best:s.songs?Math.min(9999,...s.songs.map(x=>x.rk?x.rk.best:9999)):9999;
 const sortRows=(rows,art)=>{const band=x=>Math.min(19,Math.floor(x/5));
   const by={rec:(a,b)=>band(b.b.sc)-band(a.b.sc)||popOf(b.s)-popOf(a.s)||b.b.sc-a.b.sc,pop:(a,b)=>popOf(b.s)-popOf(a.s)||b.b.sc-a.b.sc,new:(a,b)=>(b.s.yr||0)-(a.s.yr||0)||band(b.b.sc)-band(a.b.sc)||popOf(b.s)-popOf(a.s),score:(a,b)=>b.b.sc-a.b.sc||popOf(b.s)-popOf(a.s),rank:(a,b)=>rkB(a.s)-rkB(b.s)||b.b.sc-a.b.sc,hiAsc:(a,b)=>a.s.hi-b.s.hi||b.b.sc-a.b.sc,hiDesc:(a,b)=>b.s.hi-a.s.hi||b.b.sc-a.b.sc,range:(a,b)=>(a.s.hi-a.s.lo)-(b.s.hi-b.s.lo)||b.b.sc-a.b.sc,title:(a,b)=>coll.compare(art?a.s.a:a.s.t,art?b.s.a:b.s.t),artist:(a,b)=>coll.compare(a.s.a,b.s.a)||coll.compare(a.s.t,b.s.t)}[st.sort]||((a,b)=>b.b.sc-a.b.sc);return rows.sort(by)};
-const cond=()=>{const c=[];if(st.j!=='all')c.push(GEN[st.j]);if(st.g!=='all')c.push(st.g==='m'?'男性ボーカル':'女性ボーカル');if(st.min)c.push(st.min+'点以上');if(st.fHi!=='')c.push('最高音'+toName(+st.fHi)+'まで');if(st.fLo!=='')c.push('最低音'+toName(+st.fLo)+'以上');if(st.noF)c.push('裏声なし');if(st.noE)c.push('概算を除く');if(st.rk)c.push('ランキング曲');if(st.fv)c.push('持ち歌');if(st.sg)c.push(st.sg==='y'?'歌ったことある曲':'まだ歌っていない曲');if(yrOn())c.push('発売年 '+yrLabel()+(st.yu?'（わからない曲も）':''));return c.length?'（'+c.join('・')+'）':''};
+const cond=()=>{const c=[];if(st.j!=='all')c.push(GEN[st.j]);if(st.g!=='all')c.push(st.g==='m'?'男性ボーカル':'女性ボーカル');if(st.min)c.push(st.min+'点以上');if(st.fHi!=='')c.push('最高音'+toName(+st.fHi)+'まで');if(st.fLo!=='')c.push('最低音'+toName(+st.fLo)+'以上');if(st.noF)c.push('裏声なし');if(st.noE)c.push('概算を除く');if(st.rk)c.push('ランキング曲');if(st.fv)c.push('持ち歌');if(st.wv)c.push('覚えたい曲');if(st.sg)c.push(st.sg==='y'?'歌ったことある曲':'まだ歌っていない曲');if(yrOn())c.push('発売年 '+yrLabel()+(st.yu?'（わからない曲も）':''));return c.length?'（'+c.join('・')+'）':''};
 const genres=list=>{const n={all:0};if(list){n.all=list.length;for(const s of list)n[s.gen]=(n[s.gen]||0)+1}
   $('genres').innerHTML='<p class="flab">ジャンル</p>'+[['all','すべて'],...Object.entries(GEN)].map(([k,v])=>`<button class="chip" data-j="${k}" aria-pressed="${st.j===k}">${v}${list?`<span class="n">${(n[k]||0).toLocaleString()}</span>`:''}</button>`).join('')};
 const yrCnt=(()=>{const c={};for(let i=0;i<YR.length;i++){if(DUPI.has(i)||!YR[i])continue;const y=Math.max(YMIN,1900+YR[i]);c[y]=(c[y]||0)+1}return c})();
@@ -849,7 +855,7 @@ const yrDraw=()=>{const lo=+$('yrLo').value,hi=+$('yrHi').value,a=Math.min(lo,hi
   $('yrLoS').value=a;$('yrHiS').value=b;$('yrLo').setAttribute('aria-valuetext',a+'年から');$('yrHi').setAttribute('aria-valuetext',b+'年まで')};
 const yrSync=()=>{if(!Array.isArray(st.yr)||st.yr.length!==2||!st.yr.every(Number.isFinite))st.yr=[];const [a,b]=st.yr.length?st.yr:[YMIN,YMAX];
   for(const id of ['yrLo','yrHi']){$(id).min=YMIN;$(id).max=YMAX}$('yrLo').value=Math.max(YMIN,a);$('yrHi').value=Math.min(YMAX,b);$('fYu').checked=!!st.yu;yrDraw()};
-const syncF=()=>{$('fSort').value=st.sort;$('fMin').value=st.min;$('fHi').value=st.fHi;$('fLo').value=st.fLo;$('fNoF').checked=st.noF;$('fNoE').checked=st.noE;$('fRk').checked=st.rk;$('fFav').checked=st.fv;$('fSung').value=st.sg;yrSync();document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===st.g))};
+const syncF=()=>{$('fSort').value=st.sort;$('fMin').value=st.min;$('fHi').value=st.fHi;$('fLo').value=st.fLo;$('fNoF').checked=st.noF;$('fNoE').checked=st.noE;$('fRk').checked=st.rk;$('fFav').checked=st.fv;$('fWant').checked=st.wv;$('fSung').value=st.sg;yrSync();document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===st.g))};
 let shown=[];
 const render=()=>{
   $('sLow').value=st.low;$('sHigh').value=st.high;$('sLim').value=st.lim;$('sFals').value=st.fals??'';
@@ -859,7 +865,7 @@ const render=()=>{
   const useOct=$('oct').checked,useKey=$('keys').checked,q=st.q.trim().toLowerCase();
   const SUNG=new Set(st.log.map(x=>x.t+'\u0000'+x.a));
   const all=songs(),fHi=st.fHi===''?null:+st.fHi,fLo=st.fLo===''?null:+st.fLo;
-  const base=s=>(st.g==='all'||s.g===st.g)&&(!q||(s.t+' '+s.a).toLowerCase().includes(q))&&(fHi==null||Math.max(s.hi,s.fa||0)<=fHi)&&(fLo==null||s.lo>=fLo)&&(!st.noF||s.fa==null)&&(!st.noE||!s.approx)&&(!st.rk||!!(s.rk||(s.songs&&s.songs.some(x=>x.rk))))&&(!st.fv||!!(s.songs?s.songs.some(x=>st.fav[fkey(x)]):st.fav[fkey(s)]))&&(s.songs||inYr(s))&&(!st.sg||(st.sg==='y')===(s.songs?s.songs.some(x=>SUNG.has(fkey(x))):SUNG.has(fkey(s))));
+  const base=s=>(st.g==='all'||s.g===st.g)&&(!q||(s.t+' '+s.a).toLowerCase().includes(q))&&(fHi==null||Math.max(s.hi,s.fa||0)<=fHi)&&(fLo==null||s.lo>=fLo)&&(!st.noF||s.fa==null)&&(!st.noE||!s.approx)&&(!st.rk||!!(s.rk||(s.songs&&s.songs.some(x=>x.rk))))&&(!st.fv||!!(s.songs?s.songs.some(x=>st.fav[fkey(x)]):st.fav[fkey(s)]))&&(!st.wv||!!(s.songs?s.songs.some(x=>st.want[fkey(x)]):st.want[fkey(s)]))&&(s.songs||inYr(s))&&(!st.sg||(st.sg==='y')===(s.songs?s.songs.some(x=>SUNG.has(fkey(x))):SUNG.has(fkey(s))));
   const inG=s=>base(s)&&(st.j==='all'||(st.view==='artist'?!!s.gens[st.j]:s.gen===st.j));
   genres(st.view==='artist'?null:all.filter(base));
   const pre=useKey?'':'原曲キーで';
@@ -888,16 +894,16 @@ const render=()=>{
   $('count').textContent=`${rows.length}曲${L?'（似ている順）':' / 全'+all.length+'曲'}${cond()}`;
   $('head').textContent=rows.length?(L?`「${L.t}」に近くて${pre}歌いやすい曲`:`${pre}歌いやすい曲`):'条件に合う曲が見つかりませんでした';
   $('list').innerHTML=shown.map(({s,b,alt},n)=>{
-    const fv=st.fav[fkey(s)],lg=lastLog(s),lgs=lg?st.log.filter(x=>x.t===s.t&&x.a===s.a):[];
+    const fv=st.fav[fkey(s)],wt=!!st.want[fkey(s)],lg=lastLog(s),lgs=lg?st.log.filter(x=>x.t===s.t&&x.a===s.a):[];
     const hint=alt&&alt.k!==0&&alt.sc>=b.sc+8&&alt.sc>=45?`<small>${keyLabel(alt.k,alt.o)}なら${alt.sc}点</small>`:'';
     const cls=b.sc>=65?'':b.sc>=45?'mid':'low';
     const src=srcOf(s);
     const more=`<details class="more"><summary>${b.sc>=85?'くわしく見る・歌うコツ':'どこが難しい？・歌うコツ'}</summary>${why(s,b)}${s.rk?`<p class="tiph">カラオケランキング</p><p class="rkall">${s.rk.l.map(([l,n])=>`${esc(l)} ${n}位`).join('／')}</p>`:''}${tipsHtml(s,b)}${lgs.length?`<p class="tiph">あなたが歌った記録</p><ol class="lgin">${lgs.map(e=>logItem(e,null,s)).join('')}</ol>`:''}<div class="links"><a href="${yt(s.t+' '+s.a)}" target="_blank" rel="noopener">YouTubeで聴く</a><a href="${yt(s.t+' '+s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a>${src?`<a href="${src[1]}" target="_blank" rel="noopener">音域の出典（${src[0]}）</a>`:''}</div><div class="acts"><button type="button" class="likeb" data-n="${n}">この曲に近い曲を探す</button><button type="button" class="playb" data-p="${s.hi+b.sh}">最高音 ${toName(s.hi+b.sh)} を鳴らす</button>${fv?`<label>持ち歌のキー<select class="fk" data-n="${n}">${Array.from({length:15},(_,i)=>i-7).map(k=>`<option value="${k}"${k===fv.k?' selected':''}>${keyLabel(k,fv.o)}</option>`).join('')}</select></label>`:''}</div></details>`;
     const del=s.mine?`<button class="del" data-i="${s.mi}">削除</button>`:'';
     const tag=s.src==='a'?'・概算':s.est?'・一部概算':s.src==='m'?'・自分で追加':'';
-    return `<li class="song"><div class="sc ${cls}">${b.sc}</div><div><div class="ttl"><button type="button" class="star" data-n="${n}" aria-pressed="${!!fv}" aria-label="${fv?'持ち歌から外す':'持ち歌に登録'}" title="${fv?'持ち歌から外す':'持ち歌に登録（キーも保存）'}">${fv?'★':'☆'}</button>${esc(s.t)}${st.j==='all'&&s.gen!=='p'?`<span class="gtag">${GEN[s.gen]}</span>`:''}</div><div class="art">${esc(s.a)}・${toName(s.lo)}〜${toName(s.hi)}${s.fa?'（裏'+toName(s.fa)+'）':''}${tag}${s.yr?`<span class="pv">・${s.yr}年</span>`:''}${s.pv?`<span class="pv">・YouTube ${fmtV(s.pv)}</span>`:s.pn?`<span class="pv">・ニコニコ ${fmtV(s.pn)}</span>`:''}${del}</div>${s.rk?`<div class="rks">${s.rk.l.slice(0,2).map(([l,n])=>`<span class="rk">${esc(l)} ${n}位</span>`).join('')}${s.rk.l.length>2?`<span class="rkm">ほか${s.rk.l.length-2}件</span>`:''}</div>`:''}</div><div class="key">${keyLabel(b.k,b.o)}<small>${verdict(b.sc)}</small>${hint}${fv?`<small class="favk">★持ち歌 ${keyLabel(fv.k,fv.o)}</small>`:''}${lg?`<small class="logk">歌った：${lg.f?FEEL[lg.f]:'記録あり'}${lg.sc!=null?'・'+lg.sc+'点':''}</small>`:''}</div>${bar(s.lo+b.sh,s.hi+b.sh,s.fa!=null?s.fa+b.sh:null)}${more}</li>`}).join('');
+    return `<li class="song"><div class="sc ${cls}">${b.sc}</div><div><div class="ttl"><button type="button" class="star" data-n="${n}" aria-pressed="${!!fv}" aria-label="${fv?'持ち歌から外す':'持ち歌に登録'}" title="${fv?'持ち歌から外す':'持ち歌に登録（キーも保存）'}">${fv?'★':'☆'}</button>${esc(s.t)}${st.j==='all'&&s.gen!=='p'?`<span class="gtag">${GEN[s.gen]}</span>`:''}</div><div class="art">${esc(s.a)}・${toName(s.lo)}〜${toName(s.hi)}${s.fa?'（裏'+toName(s.fa)+'）':''}${tag}${s.yr?`<span class="pv">・${s.yr}年</span>`:''}${s.pv?`<span class="pv">・YouTube ${fmtV(s.pv)}</span>`:s.pn?`<span class="pv">・ニコニコ ${fmtV(s.pn)}</span>`:''}${del}</div>${s.rk?`<div class="rks">${s.rk.l.slice(0,2).map(([l,n])=>`<span class="rk">${esc(l)} ${n}位</span>`).join('')}${s.rk.l.length>2?`<span class="rkm">ほか${s.rk.l.length-2}件</span>`:''}</div>`:''}</div><div class="key">${keyLabel(b.k,b.o)}<small>${verdict(b.sc)}</small>${hint}${fv?`<small class="favk">★持ち歌 ${keyLabel(fv.k,fv.o)}</small>`:''}${lg?`<small class="logk">歌った：${lg.f?FEEL[lg.f]:'記録あり'}${lg.sc!=null?'・'+lg.sc+'点':''}</small>`:''}<button type="button" class="wantb" data-n="${n}" aria-pressed="${wt}" title="${wt?'覚えたい曲から外す':'覚えたい曲に入れる'}">${wt?'覚えたい ✓':'＋覚えたい'}</button></div>${bar(s.lo+b.sh,s.hi+b.sh,s.fa!=null?s.fa+b.sh:null)}${more}</li>`}).join('');
   more(rows.length);draw();
-  $('favLab').textContent=`持ち歌だけ（${Object.keys(st.fav).length}曲）`;
+  $('favLab').textContent=`持ち歌だけ（${Object.keys(st.fav).length}曲）`;$('wantLab').textContent=`覚えたい曲だけ（${Object.keys(st.want).length}曲）`;
 };
 const more=n=>{const b=$('more');b.hidden=n<=st.limit;b.textContent=`さらに表示（残り${n-st.limit}件）`};
 ['sLow','sHigh','sLim','sFals'].forEach(id=>$(id).addEventListener('change',()=>{
@@ -906,8 +912,8 @@ const more=n=>{const b=$('more');b.hidden=n<=st.limit;b.textContent=`さらに�
 document.querySelectorAll('.chip[data-g]').forEach(b=>b.addEventListener('click',()=>{st.g=b.dataset.g;st.limit=100;syncF();saveF();render()}));
 $('genres').addEventListener('click',e=>{const b=e.target.closest('.chip[data-j]');if(!b)return;st.j=b.dataset.j;st.limit=100;saveF();render()});
 [['fSort','sort',v=>v],['fMin','min',v=>+v],['fSung','sg',v=>v],['fHi','fHi',v=>v],['fLo','fLo',v=>v]].forEach(([id,k,f])=>$(id).addEventListener('change',()=>{st[k]=f($(id).value);st.limit=100;saveF();render()}));
-[['fNoF','noF'],['fNoE','noE'],['fRk','rk'],['fFav','fv']].forEach(([id,k])=>$(id).addEventListener('change',()=>{st[k]=$(id).checked;st.limit=100;saveF();render()}));
-$('fReset').addEventListener('click',()=>{Object.assign(st,{j:'all',sort:'rec',min:0,fHi:'',fLo:'',noF:false,noE:false,rk:false,fv:false,sg:'',yr:[],yu:false,like:null,g:'all',q:'',limit:100});$('q').value='';syncF();saveF();render()});
+[['fNoF','noF'],['fNoE','noE'],['fRk','rk'],['fFav','fv'],['fWant','wv']].forEach(([id,k])=>$(id).addEventListener('change',()=>{st[k]=$(id).checked;st.limit=100;saveF();render()}));
+$('fReset').addEventListener('click',()=>{Object.assign(st,{j:'all',sort:'rec',min:0,fHi:'',fLo:'',noF:false,noE:false,rk:false,fv:false,wv:false,sg:'',yr:[],yu:false,like:null,g:'all',q:'',limit:100});$('q').value='';syncF();saveF();render()});
 document.querySelectorAll('.chip[data-v]').forEach(b=>b.addEventListener('click',()=>{st.view=b.dataset.v;st.limit=100;document.querySelectorAll('.chip[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
 $('oct').addEventListener('change',()=>{st.limit=100;render()});$('keys').addEventListener('change',()=>{st.limit=100;render()});
 {const mx=Math.max(...Object.values(yrCnt),1);let h='';for(let y=YMIN;y<=YMAX;y++)h+=`<span data-y="${y}" style="height:${Math.max(2,Math.round(Math.sqrt((yrCnt[y]||0)/mx)*100))}%" title="${y}${y===YMIN?'年以前':'年'}：${yrCnt[y]||0}曲"></span>`;$('yrHist').innerHTML=h;$('yrMinL').textContent=YMIN+'年以前';{let a='',b='';for(let y=YMIN+1;y<=YMAX;y++)a+=`<option value="${y}">${y}年</option>`;for(let y=YMAX-1;y>=YMIN;y--)b+=`<option value="${y}">${y===YMIN?y+'年以前':y+'年'}</option>`;$('yrLoS').innerHTML=`<option value="${YMIN}">指定なし</option>`+a;$('yrHiS').innerHTML=`<option value="${YMAX}">指定なし</option>`+b}$('yrMaxL').textContent=YMAX+'年'}
@@ -927,6 +933,9 @@ $('near').addEventListener('click',e=>{const b=e.target.closest('.nearb');if(!b)
 $('list').addEventListener('click',e=>{
   const d=e.target.closest('.del');if(d){st.mine.splice(+d.dataset.i,1);save();render();return}
   const p=e.target.closest('.playb');if(p){playNote(+p.dataset.p);return}
+  const wb=e.target.closest('.wantb');if(wb){const r=shown[+wb.dataset.n];if(!r)return;const k=fkey(r.s);
+    if(st.want[k])delete st.want[k];else st.want[k]=Date.now();
+    saveWant();const y=wb.getBoundingClientRect().top;render();const nb=document.querySelector(`.wantb[data-n="${wb.dataset.n}"]`);if(nb){scrollBy(0,nb.getBoundingClientRect().top-y);nb.focus({preventScroll:true})}return}
   const sb=e.target.closest('.star');if(sb){const r=shown[+sb.dataset.n];if(!r)return;const k=fkey(r.s);
     if(st.fav[k])delete st.fav[k];else{const f=$('keys').checked?r.b:fit(r.s,$('oct').checked,true);st.fav[k]={k:f.k,o:f.o}}
     saveFav();const y=sb.getBoundingClientRect().top;render();const nb=document.querySelector(`.star[data-n="${sb.dataset.n}"]`);if(nb){scrollBy(0,nb.getBoundingClientRect().top-y);nb.focus({preventScroll:true})}return}
@@ -942,21 +951,23 @@ syncF();render();renderLog();
 const kara={t:'all',open:false};
 const kBig=(k,o)=>(k===0?'原曲':(k>0?'+':'−')+Math.abs(k));
 const kItem=(x,i)=>{const L=x.logs[0],s=kara.m.get(x.t+'\u0000'+x.a),f=x.t+'\u0000'+x.a;
-    const w=st.kkey[f]!=null?'my':L?'log':x.fav?'fav':'none',k=w==='my'?st.kkey[f]:w==='log'?L.k:w==='fav'?x.fav.k:0,o=x.fav?x.fav.o:0;
+    const rc=st.kkey[f]==null&&!L&&!x.fav&&s?fit(s,$('oct').checked,true):null;
+    const w=st.kkey[f]!=null?'my':L?'log':x.fav?'fav':rc?'rec':'none',k=w==='my'?st.kkey[f]:w==='log'?L.k:w==='fav'?x.fav.k:w==='rec'?rc.k:0,o=x.fav?x.fav.o:rc?rc.o:0;
     const prev=L&&w!=='log'&&L.k!==k?`<i>前回は${kBig(L.k)}</i>`:'';
     const last=L?`<span class="kl">前回 ${esc(L.d.replace(/^\d+\//,''))}${L.f?` <span class="feel ${L.f}">${FEEL[L.f]}</span>`:''}${L.sc!=null?'・'+L.sc+'点':''}${x.logs.length>1?`（${x.logs.length}回${x.best!=null?'・最高 '+x.best+'点':''}）`:''}</span>${L.memo?`<span class="km">${esc(L.memo)}</span>`:''}`:'<span class="kl">まだ歌った記録なし</span>';
-    return `<li data-i="${i}"><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}${tipBox(s,k)}</div><div class="kkey"><small>入れるキー</small><div class="kstep"><button type="button" data-d="-1" aria-label="キーを1つ下げる"${k<=-7?' disabled':''}>−</button><b data-k="${k}">${kBig(k)}</b><button type="button" data-d="1" aria-label="キーを1つ上げる"${k>=7?' disabled':''}>＋</button></div>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}<i class="kw">${w==='my'?'自分で決めたキー':w==='log'?'前回歌ったキー':w==='fav'?'☆登録時のおすすめ':'原曲キー'}</i>${prev}${w==='my'?'<button type="button" class="kreset">決めたキーを消す</button>':''}</div></li>`};
+    return `<li data-i="${i}"><div><b class="kt">${x.fav?'<span class="kfav" aria-label="持ち歌">★</span>':''}${esc(x.t)}${x.want?'<span class="kwant">覚えたい</span>':''}</b><span class="ka">${esc(x.a||'')}${s?'・最高音 '+toName(s.hi):''}</span>${last}${tipBox(s,k)}</div><div class="kkey"><small>入れるキー</small><div class="kstep"><button type="button" data-d="-1" aria-label="キーを1つ下げる"${k<=-7?' disabled':''}>−</button><b data-k="${k}">${kBig(k)}</b><button type="button" data-d="1" aria-label="キーを1つ上げる"${k>=7?' disabled':''}>＋</button></div>${o?`<i>${o<0?'1オクターブ下':'1オクターブ上'}</i>`:''}<i class="kw">${w==='my'?'自分で決めたキー':w==='log'?'前回歌ったキー':w==='fav'?'☆登録時のおすすめ':w==='rec'?'あなたへのおすすめ':'原曲キー'}</i>${prev}${w==='my'?'<button type="button" class="kreset">決めたキーを消す</button>':''}</div></li>`};
 const renderKara=()=>{const m=SMAP(),g=new Map();
   st.log.forEach((e,i)=>{const k=e.t+'\u0000'+e.a;let x=g.get(k);if(!x){x={t:e.t,a:e.a,logs:[],li:i};g.set(k,x)}x.logs.push(e)});
   for(const k of Object.keys(st.fav)){if(!g.has(k)){const [t,a]=k.split('\u0000');g.set(k,{t,a,logs:[],li:1e9})}g.get(k).fav=st.fav[k]}
+  for(const k of Object.keys(st.want)){if(!g.has(k)){const [t,a]=k.split('\u0000');g.set(k,{t,a,logs:[],li:1e9+(4e12-(+st.want[k]||0))/1e3})}g.get(k).want=true}
   const q=$('kQ').value.trim().toLowerCase();
-  let rows=[...g.values()].filter(x=>(kara.t==='all'||(kara.t==='fav'?!!x.fav:x.logs.length))&&(!q||(x.t+' '+x.a).toLowerCase().includes(q)));
+  let rows=[...g.values()].filter(x=>(kara.t==='all'||(kara.t==='fav'?!!x.fav:kara.t==='want'?!!x.want:x.logs.length))&&(!q||(x.t+' '+x.a).toLowerCase().includes(q)));
   for(const x of rows){const sc=x.logs.map(e=>e.sc).filter(v=>v!=null);x.best=sc.length?Math.max(...sc):null}
   const so=$('kSort').value;
   rows.sort(so==='title'?(a,b)=>a.t.localeCompare(b.t,'ja'):so==='score'?(a,b)=>(b.best??-1)-(a.best??-1)||a.li-b.li:(a,b)=>a.li-b.li||a.t.localeCompare(b.t,'ja'));
   $('kCnt').textContent=`${rows.length}曲`;
   kara.rows=rows;kara.m=m;
-  $('kList').innerHTML=rows.map((x,i)=>kItem(x,i)).join('')||`<li class="kempty">${kara.t==='fav'?'持ち歌はまだありません。曲一覧の☆を押すと登録されます。キーはこの画面の − ＋ で変えられます。':kara.t==='log'?'歌った記録はまだありません。「曲を歌って測る」から残せます。':q?'見つかりませんでした。':'持ち歌も歌った記録もまだありません。曲一覧の☆か「曲を歌って測る」から登録できます。'}</li>`};
+  $('kList').innerHTML=rows.map((x,i)=>kItem(x,i)).join('')||`<li class="kempty">${kara.t==='want'?'覚えたい曲はまだありません。曲一覧の「＋覚えたい」を押すと入ります。':kara.t==='fav'?'持ち歌はまだありません。曲一覧の☆を押すと登録されます。キーはこの画面の − ＋ で変えられます。':kara.t==='log'?'歌った記録はまだありません。「曲を歌って測る」から残せます。':q?'見つかりませんでした。':'持ち歌も覚えたい曲も歌った記録もまだありません。曲一覧の☆・「＋覚えたい」か「曲を歌って測る」から登録できます。'}</li>`};
 const openKara=()=>{kara.open=true;$('kara').hidden=false;document.body.style.overflow='hidden';renderKara();history.pushState({kara:1},'');$('karaX').focus()};
 const closeKara=()=>{if(!kara.open)return;kara.open=false;$('kara').hidden=true;document.body.style.overflow='';$('karaBtn').focus({preventScroll:true})};
 $('karaBtn').addEventListener('click',openKara);
