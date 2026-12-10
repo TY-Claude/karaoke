@@ -43,6 +43,21 @@ button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible
 .songm-t b{display:block;color:#fff;font-size:16px;margin-bottom:2px}.songm-t span{display:block;color:#cfaebf;font-size:14px}.songm-t .songst{color:#c9a7ff;font-weight:700;margin-top:4px}
 #recS.on{background:#c9a7ff;border-color:#c9a7ff;color:#2b0b1c}
 @media(max-width:760px){.songm{grid-template-columns:minmax(0,1fr)}}
+.prac{display:block;margin:16px 0 0;padding:14px 16px;border:1.5px solid #6a3a52;border-radius:14px}
+.prac .prhd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 18px;align-items:center}
+.prac .prt b{display:block;color:#fff;font-size:16px;margin-bottom:2px}.prac .prt span{display:block;color:#cfaebf;font-size:14px}
+.pseg{display:inline-flex;border:1.5px solid #6a3a52;border-radius:999px;padding:3px}
+.pseg button{border:0;min-height:36px;padding:4px 14px}
+.pseg button[aria-pressed=true]{background:#ffd34d;color:#2b0b1c}
+#prGo{background:#ffd34d;border-color:#ffd34d;color:#2b0b1c}#prGo.on{background:#fbeef4;border-color:#fbeef4}
+.prlive{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-top:12px}.prlive[hidden]{display:none}
+.prlive .prn{font-size:34px;font-weight:800;color:#ffd34d;line-height:1.1}.prlive .prs{color:#fbeef4;font-size:16px;font-weight:700}.prlive .prd{color:#cfaebf;font-size:15px}
+#prCv{display:block;width:100%;height:150px;margin-top:8px;border-radius:10px;background:#1d0613}#prCv[hidden]{display:none}
+.prres{margin-top:12px;color:#fbeef4;font-size:15px}.prres p{margin:4px 0}.prres .prbig{font-size:18px;font-weight:800;color:#ffd34d}
+.prres ol{margin:6px 0 0;padding-left:1.4em;color:#cfaebf}.prres li b{color:#fbeef4}
+.prhist{margin-top:10px;color:#cfaebf;font-size:14px}.prhist summary{cursor:pointer;color:#fbeef4;font-weight:700}.prhist ol{margin:6px 0 0;padding-left:1.4em}
+@media(max-width:760px){.prac .prhd{grid-template-columns:minmax(0,1fr)}}
+
 .slog{grid-column:1/-1}
 .lgform{border-top:1px solid #6a3a52;padding-top:12px;display:grid;gap:10px}
 .lgform[hidden]{display:none}
@@ -261,6 +276,16 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <details class="lglist" id="lgList"><summary>歌った記録（<span id="lgCnt">0</span>件）</summary><ol id="lgOl"></ol></details>
   </div>
 </div>
+<div class="prac" aria-label="音程の練習">
+  <div class="prhd">
+    <div class="prt"><b>音程の練習</b><span>お手本の音が鳴ったあと、同じ高さで「あー」と3秒伸ばします。ずれが線で見えて、終わると「高めにずれやすい」「低めにずれやすい」といったくせがわかります。音は、あなたの楽に出せる範囲から選びます。イヤホンを使うと、お手本の音がマイクに入りません。</span></div>
+    <div class="ctrls"><div class="pseg" role="group" aria-label="練習のしかた"><button type="button" data-pm="rand" aria-pressed="true">ばらばらの音</button><button type="button" data-pm="up" aria-pressed="false">半音ずつ上がる</button></div><button type="button" id="prGo">練習を始める</button></div>
+  </div>
+  <div class="prlive" id="prLive" hidden><span class="prn" id="prN">—</span><span class="prs" id="prS"></span><span class="prd" id="prD"></span></div>
+  <canvas id="prCv" hidden></canvas>
+  <div class="prres" id="prRes" aria-live="polite"></div>
+  <details class="prhist" id="prHist" hidden><summary>これまでの練習</summary><ol id="prHl"></ol></details>
+</div>
 </div></section>
 
 <main class="band"><div class="wrap grid">
@@ -422,7 +447,21 @@ const fkey=s=>s.t+'\u0000'+s.a;
 st.log=(()=>{try{return JSON.parse(localStorage.getItem('karaokeLog')||'[]')}catch(e){return []}})();
 st.kkey=(()=>{try{return JSON.parse(localStorage.getItem('karaokeMyKey')||'{}')}catch(e){return {}}})();
 const saveKKey=()=>{try{localStorage.setItem('karaokeMyKey',JSON.stringify(st.kkey))}catch(e){}};
-const saveLog=()=>{try{localStorage.setItem('karaokeLog',JSON.stringify(st.log))}catch(e){}};
+const saveLog=()=>{logV++;try{localStorage.setItem('karaokeLog',JSON.stringify(st.log))}catch(e){}};
+let logV=0,LSc=null;
+// 歌った記録から学ぶ：曲ごとの最新の手応えと、きつかった／楽だった最高音の高さ
+const logStats=()=>{const v=logV+':'+st.log.length+':'+(typeof ALLSONGS!=='undefined'&&ALLSONGS?ALLSONGS.length:0)+':'+st.mine.length;if(LSc&&LSc.v===v)return LSc;const m=SMAP(),per=new Map(),H=[],E=[];
+  for(const e of st.log){if(!e.f||!e.a)continue;const k=fkey(e);if(per.has(k))continue;const s=m.get(k);if(!s)continue;per.set(k,e);
+    const top=s.hi+e.k;(e.f==='hard'?H:E).push({h:top,t:e.t})}
+  return LSc={v,per,H,E}};
+const logAdj=(s,sh)=>{if(s.songs||!st.log.length)return {p:0,why:[]};const L=logStats(),out=[];let p=0;
+  const e=L.per.get(fkey(s));
+  if(e&&e.f==='hard'&&sh>=e.k){p+=5+4*(sh-e.k);out.push(['warn',`前に${keyLabel(e.k,0)}で歌って「きつかった」記録があるので、${sh===e.k?'同じキー':'それより高いキー'}は点数を下げている`])}
+  else if(e&&e.f==='easy'&&sh===e.k){p-=3;out.push(['ok',`前に${keyLabel(e.k,0)}で「楽に歌えた」記録がある`])}
+  else if(e&&e.f==='ok'&&sh===e.k){p-=2;out.push(['ok',`前に${keyLabel(e.k,0)}で「ちょうどいい」記録がある`])}
+  if(!e){const top=s.hi+sh,hs=L.H.filter(x=>x.h<=top),n=hs.length-L.E.filter(x=>x.h>=top).length;
+    if(n>0){p+=Math.min(12,4*n);const x=hs.sort((a,b)=>b.h-a.h)[0];out.push(['warn',`最高音 ${toName(top)} は、前に「きつかった」曲（${x.t}・最高音 ${toName(x.h)}）と同じくらいかそれより高いので、点数を少し下げている`])}}
+  return {p,why:out}};
 const FEEL={easy:'楽に歌えた',ok:'ちょうどいい',hard:'きつかった'};
 const lastLog=s=>st.log.find(x=>x.t===s.t&&x.a===s.a);
 const myKeyOf=s=>{const f=fkey(s);if(st.kkey[f]!=null)return {k:st.kkey[f],w:'my'};const L=lastLog(s);if(L)return {k:L.k,w:'log'};const fv=st.fav[f];return fv?{k:fv.k,w:'fav'}:null};
@@ -628,6 +667,7 @@ let busy=false;
 let songStart=false;
 $('rec').addEventListener('click',async()=>{
   if(busy)return;
+  if(pr)prEnd(false);
   if(!timer){setMode(songStart?'song':segMode);songStart=false}
   if(timer){const wasSong=st.mode==='song';const ok=stop();if(wasSong)setTimeout(takeDone,0);$('msg').textContent=ok?`測定を反映しました（${progress()}）。続けて測るときはもう一度押してください。`:'音がうまく取れませんでした。マイクに近づいて、1音ずつ1秒ほど「あー」と伸ばしてみてください。';return}
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -654,6 +694,64 @@ $('rec').addEventListener('click',async()=>{
   $('rec').textContent='■ 止めて反映';$('rec').classList.add('on');if(st.mode==='song'){$('recS').textContent='■ 止めて反映';$('recS').classList.add('on')}
   $('msg').textContent='最初の0.6秒は静かにしてください（まわりの音を測ります）';
 });
+
+// ---------- 音程の練習 ----------
+// お手本の音を鳴らし、そのあと3秒歌ってもらって、お手本からのずれ（セント）を測る
+let pr=null,prMode='rand';
+const prHistL=(()=>{try{return JSON.parse(localStorage.getItem('karaokePrac')||'[]')}catch(e){return []}})();
+const prSaveH=()=>{try{localStorage.setItem('karaokePrac',JSON.stringify(prHistL.slice(0,50)))}catch(e){}};
+const PR={tone:1.3,gap:0.35,sing:3.0,skip:0.6,rest:0.7,ok:30};
+const prTend=d=>d==null?'':Math.abs(d)<12?'ずれのくせはほとんどない':d>0?`高めにずれやすい（平均 ${Math.round(d)}セント高い）`:`低めにずれやすい（平均 ${Math.round(-d)}セント低い）`;
+const prDevText=d=>Math.abs(d)<=PR.ok?`ほぼぴったり（${d>0?'+':''}${Math.round(d)}セント）`:`${d>0?'高い':'低い'}（${d>0?'+':''}${Math.round(d)}セント）`;
+const prHistR=()=>{const el=$('prHist');el.hidden=!prHistL.length;$('prHl').innerHTML=prHistL.slice(0,10).map(x=>`<li>${esc(x.d)}・${x.mode==='up'?'半音ずつ上がる':'ばらばらの音'}・${x.n}音・<b>${x.sc}点</b>${x.dev!=null?'・'+prTend(x.dev):''}</li>`).join('')};
+const prTargets=()=>{let lo=Math.min(st.lowC,st.high),hi=Math.max(st.lowC,st.high);if(hi-lo<4){lo=Math.max(st.low,lo-2);hi=Math.min(st.lim,hi+2)}
+  if(prMode==='up'){const out=[];for(let m=lo;m<=hi&&out.length<16;m++)out.push(m);return out}
+  const out=[];while(out.length<8){const m=lo+Math.floor(Math.random()*(hi-lo+1));if(out.length&&Math.abs(m-out[out.length-1])<1)continue;out.push(m)}return out};
+const prTone=(m,t)=>{const a=pr.ac,f=440*2**((m-69)/12),g=a.createGain();g.connect(a.destination);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.2,t+0.03);g.gain.setValueAtTime(0.2,t+PR.tone-0.25);g.gain.exponentialRampToValueAtTime(0.0001,t+PR.tone);
+  for(const [mul,type,v] of [[1,'triangle',1],[2,'sine',0.2]]){const o=a.createOscillator(),og=a.createGain();o.type=type;o.frequency.value=f*mul;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+PR.tone+0.05)}};
+const prDraw=()=>{const c=$('prCv'),W=c.clientWidth,H=c.clientHeight,dpr=window.devicePixelRatio||1;if(c.width!==Math.round(W*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const R=120,y=d=>H/2-Math.max(-R,Math.min(R,d))/R*(H/2-8);
+  x.fillStyle='rgba(67,211,196,.18)';x.fillRect(0,y(PR.ok),W,y(-PR.ok)-y(PR.ok));
+  x.strokeStyle='#43d3c4';x.lineWidth=1.5;x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();
+  x.fillStyle='#cfaebf';x.font='12px sans-serif';x.fillText('高い',6,14);x.fillText('低い',6,H-6);
+  if(!pr||!pr.cur)return;const pts=pr.cur.pts;x.strokeStyle='#ffd34d';x.lineWidth=3;x.lineJoin='round';x.beginPath();let pen=false,pt=-1;
+  for(const [t,d] of pts){const px=t/PR.sing*W;if(d==null||t-pt>0.15){pen=false}if(d!=null){pen?x.lineTo(px,y(d)):x.moveTo(px,y(d));pen=true}pt=t}x.stroke()};
+const prFinishNote=()=>{const n=pr.cur,dv=n.pts.filter(([t,d])=>t>=PR.skip&&d!=null).map(p=>p[1]),tot=n.pts.filter(([t])=>t>=PR.skip).length||1;
+  const hit=dv.filter(d=>Math.abs(d)<=PR.ok).length,sc=Math.round(100*hit/tot),med=dv.length>=5?median(dv):null;
+  pr.res.push({m:n.m,sc,dev:med,voiced:dv.length/tot});$('prD').textContent=med==null?'声が拾えませんでした':`${sc}点・${prDevText(med)}`};
+const prEnd=done=>{if(!pr)return;clearInterval(pr.iv);pr.stream&&pr.stream.getTracks().forEach(t=>t.stop());try{pr.ac.close()}catch(e){}
+  const res=pr.res,mode=pr.mode;pr=null;$('prGo').textContent='練習を始める';$('prGo').classList.remove('on');$('prLive').hidden=true;$('prCv').hidden=true;
+  const ok=res.filter(r=>r.dev!=null);if(!res.length){$('prRes').innerHTML='';return}
+  const sc=Math.round(res.reduce((a,r)=>a+r.sc,0)/res.length),avg=a=>a.reduce((x,y)=>x+y,0)/a.length,dev=ok.length?avg(ok.map(r=>r.dev)):null;
+  let reg='';if(ok.length>=4){const s=[...ok].sort((a,b)=>a.m-b.m),h=Math.floor(s.length/2),lo=avg(s.slice(0,h).map(r=>r.dev)),hi=avg(s.slice(s.length-h).map(r=>r.dev));
+    if(hi-lo<=-20)reg='高い音ほど低めになりやすい。高い音はお手本よりも少し上をねらうつもりで出すと合いやすい';else if(hi-lo>=20)reg='高い音ほど高めになりやすい。高い音で力みすぎていないか気をつけて';}
+  const worst=ok.filter(r=>Math.abs(r.dev)>PR.ok).sort((a,b)=>Math.abs(b.dev)-Math.abs(a.dev)).slice(0,3);
+  $('prRes').innerHTML=`<p class="prbig">${done?'練習の結果':'途中までの結果'}：${sc}点</p>${dev!=null?`<p>くせ：${prTend(dev)}</p>`:''}${reg?`<p>${reg}</p>`:''}${worst.length?`<p>ずれが大きかった音：${worst.map(r=>`${toName(r.m)}（${r.dev>0?'+':''}${Math.round(r.dev)}セント）`).join('、')}</p>`:''}<ol>${res.map(r=>`<li>${toName(r.m)}：<b>${r.sc}点</b>${r.dev!=null?'・'+prDevText(r.dev):'・声が拾えませんでした'}</li>`).join('')}</ol><p class="small" style="color:#cfaebf">点数は、伸ばした3秒のうちお手本から±${PR.ok}セント（半音の3割）以内に入っていた時間の割合です。</p>`;
+  if(res.length>=3){const d=new Date();prHistL.unshift({d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,mode,n:res.length,sc,dev:dev==null?null:Math.round(dev)});prSaveH();prHistR()}};
+const prStart=async()=>{
+  if(timer||busy){$('prRes').textContent='音域の測定中は練習できません。測定を止めてから始めてください。';return}
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AC){$('prRes').textContent='このブラウザ（または埋め込み表示）ではマイクが使えないので、練習できません。デスクトップのファイルかGitHub Pagesのページで開いてください。';return}
+  const ac=new AC();try{await ac.resume()}catch(e){}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){try{ac.close()}catch(_){}$('prRes').textContent=e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'マイクが使えません。マイクを「許可」にするか、デスクトップのファイルかGitHub Pagesのページで開いてください。':'マイクを開けませんでした。';return}
+  const an=ac.createAnalyser();an.fftSize=4096;ac.createMediaStreamSource(stream).connect(an);
+  pr={ac,stream,an,buf:new Float32Array(4096),list:prTargets(),i:-1,res:[],cur:null,mode:prMode,ph:'',t0:0};
+  $('prGo').textContent='■ やめる';$('prGo').classList.add('on');$('prLive').hidden=false;$('prCv').hidden=false;$('prRes').innerHTML='';
+  const next=()=>{pr.i++;if(pr.i>=pr.list.length){prEnd(true);return}const m=pr.list[pr.i];pr.cur={m,pts:[]};pr.ph='tone';pr.t0=ac.currentTime+0.05;prTone(m,pr.t0);
+    $('prN').textContent=toName(m);$('prS').textContent=`${pr.i+1}/${pr.list.length}・お手本を聴いて…`;$('prD').textContent='';prDraw()};
+  next();
+  pr.iv=setInterval(()=>{if(!pr)return;const t=ac.currentTime-pr.t0;
+    if(pr.ph==='tone'){if(t>=PR.tone+PR.gap){pr.ph='sing';pr.ts=ac.currentTime;$('prS').textContent=`${pr.i+1}/${pr.list.length}・いま「あー」と伸ばして`}return}
+    if(pr.ph==='sing'){const ts=ac.currentTime-pr.ts;if(ts>=PR.sing){pr.ph='rest';pr.tr=ac.currentTime;prFinishNote();$('prS').textContent=`${pr.i+1}/${pr.list.length}・おわり`;prDraw();return}
+      pr.an.getFloatTimeDomainData(pr.buf);const R=detect(pr.buf,ac.sampleRate,0.008,0.8);let d=null;
+      if(R){const c=1200*Math.log2(R.f/(440*2**((pr.cur.m-69)/12)));d=c-1200*Math.round(c/1200)}
+      pr.cur.pts.push([ts,d]);if(d!=null)$('prD').textContent=prDevText(d);prDraw();return}
+    if(pr.ph==='rest'&&ac.currentTime-pr.tr>=PR.rest)next()},40)};
+$('prGo').addEventListener('click',()=>{if(pr)prEnd(false);else prStart()});
+document.querySelectorAll('.pseg button').forEach(b=>b.addEventListener('click',()=>{if(pr)return;prMode=b.dataset.pm;document.querySelectorAll('.pseg button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+prHistR();
 
 // file
 const onFile=async e=>{
@@ -720,7 +818,7 @@ $('lgSave').addEventListener('click',()=>{const q=$('lgQ').value.trim();if(!q){$
 const cmpText=(e,s)=>{if(!e.m||e.m.hi==null||!s)return '';const tg=s.hi+e.k;const g=tg-e.m.hi;return g<=0?`曲の最高音 ${toName(tg)} まで出た`:`曲の最高音 ${toName(tg)} まで${g}半音届かず`};
 const tipBox=(s,k)=>s?`<details class="lgtip" data-t="${esc(s.t)}" data-a="${esc(s.a)}" data-k="${k}"><summary>この曲の詳しい情報・歌うコツ</summary></details>`:'';
 const tipBody=(s,k)=>{const b=fitK(s,k),best=fit(s,$('oct').checked,true);
-  return `<p class="tiph">${keyLabel(k,0)}で歌うときの判定：${b.sc}点（${verdict(b.sc)}）</p>${best.sc>=b.sc+3?`<p class="lgbest">${keyLabel(best.k,best.o)}にすると ${best.sc}点</p>`:''}${why(s,b)}${s.rk?`<p class="tiph">カラオケランキング</p><p class="rkall">${s.rk.l.map(([l,n])=>`${esc(l)} ${n}位`).join('／')}</p>`:''}${tipsHtml(s,b)}<div class="links"><a href="${yt(s.t+' '+s.a)}" target="_blank" rel="noopener">YouTubeで聴く</a><a href="${yt(s.t+' '+s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a></div>`};
+  return `<p class="tiph">${keyLabel(k,0)}で歌うときの判定：${b.sc}点（${verdict(b.sc)}）</p>${best.sc>=b.sc+3?`<p class="lgbest">${keyLabel(best.k,best.o)}にすると ${best.sc}点</p>`:''}${why(s,b)}${s.rk?`<p class="tiph">カラオケランキング</p><p class="rkall">${s.rk.l.map(([l,n])=>`${esc(l)} ${n}位`).join('／')}</p>`:''}${tipsHtml(s,b)}<div class="links"><a href="${yt(s.t+' '+s.a)}" target="_blank" rel="noopener">YouTubeで聴く</a>${svc(s.t+' '+s.a)}<a href="${yt(s.t+' '+s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a></div>`};
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('lgtip')||!d.open||d.dataset.done)return;
   const s=SMAP().get(d.dataset.t+'\u0000'+d.dataset.a);if(!s)return;d.dataset.done=1;d.insertAdjacentHTML('beforeend',tipBody(s,+d.dataset.k))},true);
 const logItem=(e,i,s)=>`<li><b>${esc(e.t)}</b><span class="lgd">${e.a?esc(e.a)+'・':''}${esc(e.d)}・${keyLabel(e.k,0)}${e.sc!=null?'・'+e.sc+'点':''}</span>${e.f?`<span><span class="feel ${e.f}">${FEEL[e.f]}</span></span>`:''}${e.m?`<span class="lgmm">${takeText(e.m)}${cmpText(e,s)?'・'+cmpText(e,s):''}</span>`:''}${e.memo?`<span>${esc(e.memo)}</span>`:''}${i!=null?tipBox(s,e.k):''}${i!=null?`<button type="button" class="lgdel" data-i="${i}">削除</button>`:''}</li>`;
@@ -768,7 +866,7 @@ const fit=(s,useOct,keys)=>{
   let best=null;
   for(const [k,o] of shifts){
     const sh=k+o,P=dv=>penalty(s.lo+sh+dv,s.hi+sh+dv,s.fa!=null?s.fa+sh+dv:null,cen,s.kt&&s.kt[5]?s.kt[5]+sh+dv:null);
-    const pen=(s.approx?0.25*P(-1)+0.5*P(0)+0.25*P(1):P(0))+2*Math.abs(k)+(o?6:0);
+    const pen=(s.approx?0.25*P(-1)+0.5*P(0)+0.25*P(1):P(0))+2*Math.abs(k)+(o?6:0)+(o?0:logAdj(s,sh).p);
     const sc=Math.max(0,Math.min(99,Math.round(98-pen+toneB)));
     if(!best||sc>best.sc||(sc===best.sc&&Math.abs(sh)<Math.abs(best.sh)))best={sc,k,o,sh};
   }
@@ -790,15 +888,18 @@ const reasons=(s,b)=>{
   if(s.src==='kk')out.push(['warn','この曲のデータは最高音に地声・裏声の区別がないので、最高音を地声として判定している']);
   if(s.approx)out.push(['warn',`この曲の音域は${s.est?'一部が':''}概算なので、1半音ずれた場合も含めて点数を出している`]);
   if(b.o)out.push(['warn',`1オクターブ${b.o<0?'下':'上'}で歌う前提の判定`]);
+  else out.push(...logAdj(s,b.sh).why);
   return out;
 };
 const fitK=(s,k)=>{const tone=userTone(),cen=center(),toneB=tone==='mid'||s.tone==='mid'?0:tone===s.tone?4:-3;
   const P=dv=>penalty(s.lo+k+dv,s.hi+k+dv,s.fa!=null?s.fa+k+dv:null,cen,s.kt&&s.kt[5]?s.kt[5]+k+dv:null);
-  const pen=(s.approx?0.25*P(-1)+0.5*P(0)+0.25*P(1):P(0))+2*Math.abs(k);return {sc:Math.max(0,Math.min(99,Math.round(98-pen+toneB))),k,o:0,sh:k}};
+  const pen=(s.approx?0.25*P(-1)+0.5*P(0)+0.25*P(1):P(0))+2*Math.abs(k)+logAdj(s,k).p;return {sc:Math.max(0,Math.min(99,Math.round(98-pen+toneB))),k,o:0,sh:k}};
 const verdict=sc=>sc>=95?'ぴったり':sc>=85?'とても歌いやすい':sc>=65?'歌いやすい':sc>=45?'がんばれば歌える':'むずかしい';
 const pct=m=>((m-LO)/(HI-LO)*100).toFixed(2);
 const keyLabel=(k,o)=>(o?(o<0?'1オクターブ下・':'1オクターブ上・'):'')+(k===0?(o?'キーそのまま':'原曲キー'):`キー ${k>0?'+':'−'}${Math.abs(k)}`);
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const spo=q=>'https://open.spotify.com/search/'+encodeURIComponent(q),apm=q=>'https://music.apple.com/jp/search?term='+encodeURIComponent(q);
+const svc=q=>`<a href="${spo(q)}" target="_blank" rel="noopener">Spotify</a><a href="${apm(q)}" target="_blank" rel="noopener">Apple Music</a>`;
 const artistsOf=list=>{const m=new Map();for(const s of list){if(s.mine)continue;if(!m.has(s.a))m.set(s.a,[]);m.get(s.a).push(s)}
   return [...m.entries()].map(([a,ss])=>{const fs=ss.filter(s=>s.fa!=null),tones=ss.map(s=>s.tone);
     const tone=['bright','soft','mid'].sort((x,y)=>tones.filter(t=>t===y).length-tones.filter(t=>t===x).length)[0];
@@ -922,7 +1023,7 @@ const render=()=>{
       const avg=Math.round(ss.reduce((a,c)=>a+c.f.sc,0)/ss.length);
       const cls=b.sc>=65?'':b.sc>=45?'mid':'low';
       const tag=s.approx?'・概算':s.est?'・一部概算':'';
-      const more=`<details class="more"><summary>${b.sc>=85?'くわしく見る':'どこが難しい？'}</summary>${why(s,b)}<ul class="slist">${ss.map(({x,f})=>`<li><b>${f.sc}</b><span>${esc(x.t)}${x.rk?` <i class="rk">${esc(x.rk.l[0][0])} ${x.rk.l[0][1]}位</i>`:''}</span><em>${keyLabel(f.k,f.o)}・${toName(x.lo)}〜${toName(x.hi)}</em></li>`).join('')}</ul><div class="links"><a href="${yt(s.a+' 人気曲')}" target="_blank" rel="noopener">YouTubeで人気曲を聴く</a><a href="${yt(s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a></div></details>`;
+      const more=`<details class="more"><summary>${b.sc>=85?'くわしく見る':'どこが難しい？'}</summary>${why(s,b)}<ul class="slist">${ss.map(({x,f})=>`<li><b>${f.sc}</b><span>${esc(x.t)}${x.rk?` <i class="rk">${esc(x.rk.l[0][0])} ${x.rk.l[0][1]}位</i>`:''}</span><em>${keyLabel(f.k,f.o)}・${toName(x.lo)}〜${toName(x.hi)}</em></li>`).join('')}</ul><div class="links"><a href="${yt(s.a+' 人気曲')}" target="_blank" rel="noopener">YouTubeで人気曲を聴く</a>${svc(s.a)}<a href="${yt(s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a></div></details>`;
       return `<li class="song"><div class="sc ${cls}">${b.sc}</div><div><div class="ttl">${esc(s.a)}</div><div class="art">だいたい ${toName(s.lo)}〜${toName(s.hi)}${s.fa?'（裏'+toName(s.fa)+'）':''}・${ss.length}曲（平均${avg}点）${tag}</div>${ss.some(y=>y.x.rk)?`<div class="rks"><span class="rk">ランキング曲 ${ss.filter(y=>y.x.rk).length}曲</span></div>`:''}</div><div class="key">${keyLabel(b.k,b.o)}<small>${verdict(b.sc)}</small></div>${bar(s.lo+b.sh,s.hi+b.sh,s.fa!=null?s.fa+b.sh:null)}${more}</li>`}).join('');
     more(rows.length);draw();return;
   }
@@ -942,7 +1043,7 @@ const render=()=>{
     const hint=alt&&alt.k!==0&&alt.sc>=b.sc+8&&alt.sc>=45?`<small>${keyLabel(alt.k,alt.o)}なら${alt.sc}点</small>`:'';
     const cls=b.sc>=65?'':b.sc>=45?'mid':'low';
     const src=srcOf(s);
-    const more=`<details class="more"><summary>${b.sc>=85?'くわしく見る・歌うコツ':'どこが難しい？・歌うコツ'}</summary>${why(s,b)}${s.rk?`<p class="tiph">カラオケランキング</p><p class="rkall">${s.rk.l.map(([l,n])=>`${esc(l)} ${n}位`).join('／')}</p>`:''}${tipsHtml(s,b)}${lgs.length?`<p class="tiph">あなたが歌った記録</p><ol class="lgin">${lgs.map(e=>logItem(e,null,s)).join('')}</ol>`:''}<div class="links"><a href="${yt(s.t+' '+s.a)}" target="_blank" rel="noopener">YouTubeで聴く</a><a href="${yt(s.t+' '+s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a>${src?`<a href="${src[1]}" target="_blank" rel="noopener">音域の出典（${src[0]}）</a>`:''}</div><div class="acts"><button type="button" class="likeb" data-n="${n}">この曲に近い曲を探す</button><button type="button" class="playb" data-p="${s.hi+b.sh}">最高音 ${toName(s.hi+b.sh)} を鳴らす</button>${fv?`<label>持ち歌のキー<select class="fk" data-n="${n}">${Array.from({length:15},(_,i)=>i-7).map(k=>`<option value="${k}"${k===fv.k?' selected':''}>${keyLabel(k,fv.o)}</option>`).join('')}</select></label>`:''}</div></details>`;
+    const more=`<details class="more"><summary>${b.sc>=85?'くわしく見る・歌うコツ':'どこが難しい？・歌うコツ'}</summary>${why(s,b)}${s.rk?`<p class="tiph">カラオケランキング</p><p class="rkall">${s.rk.l.map(([l,n])=>`${esc(l)} ${n}位`).join('／')}</p>`:''}${tipsHtml(s,b)}${lgs.length?`<p class="tiph">あなたが歌った記録</p><ol class="lgin">${lgs.map(e=>logItem(e,null,s)).join('')}</ol>`:''}<div class="links"><a href="${yt(s.t+' '+s.a)}" target="_blank" rel="noopener">YouTubeで聴く</a>${svc(s.t+' '+s.a)}<a href="${yt(s.t+' '+s.a+' カラオケ')}" target="_blank" rel="noopener">カラオケ音源を探す</a>${src?`<a href="${src[1]}" target="_blank" rel="noopener">音域の出典（${src[0]}）</a>`:''}</div><div class="acts"><button type="button" class="likeb" data-n="${n}">この曲に近い曲を探す</button><button type="button" class="playb" data-p="${s.hi+b.sh}">最高音 ${toName(s.hi+b.sh)} を鳴らす</button>${fv?`<label>持ち歌のキー<select class="fk" data-n="${n}">${Array.from({length:15},(_,i)=>i-7).map(k=>`<option value="${k}"${k===fv.k?' selected':''}>${keyLabel(k,fv.o)}</option>`).join('')}</select></label>`:''}</div></details>`;
     const del=s.mine?`<button class="del" data-i="${s.mi}">削除</button>`:'';
     const tag=s.src==='a'?'・概算':s.est?'・一部概算':s.src==='m'?'・自分で追加':'';
     return `<li class="song"><div class="sc ${cls}">${b.sc}</div><div><div class="ttl"><button type="button" class="star" data-n="${n}" aria-pressed="${!!fv}" aria-label="${fv?'持ち歌から外す':'持ち歌に登録'}" title="${fv?'持ち歌から外す':'持ち歌に登録（キーも保存）'}">${fv?'★':'☆'}</button>${esc(s.t)}${st.j==='all'&&s.gen!=='p'?`<span class="gtag">${GEN[s.gen]}</span>`:''}</div><div class="art">${esc(s.a)}・${toName(s.lo)}〜${toName(s.hi)}${s.fa?'（裏'+toName(s.fa)+'）':''}${tag}${s.yr?`<span class="pv">・${s.yr}年</span>`:''}${s.pv?`<span class="pv">・YouTube ${fmtV(s.pv)}</span>`:s.pn?`<span class="pv">・ニコニコ ${fmtV(s.pn)}</span>`:''}${del}</div>${s.rk?`<div class="rks">${s.rk.l.slice(0,2).map(([l,n])=>`<span class="rk">${esc(l)} ${n}位</span>`).join('')}${s.rk.l.length>2?`<span class="rkm">ほか${s.rk.l.length-2}件</span>`:''}</div>`:''}</div><div class="key">${keyLabel(b.k,b.o)}<small>${verdict(b.sc)}</small>${hint}${fv?`<small class="favk">★持ち歌 ${keyLabel(fv.k,fv.o)}</small>`:''}${lg?`<small class="logk">歌った：${lg.f?FEEL[lg.f]:'記録あり'}${lg.sc!=null?'・'+lg.sc+'点':''}</small>`:''}<button type="button" class="wantb" data-n="${n}" aria-pressed="${wt}" title="${wt?'覚えたい曲から外す':'覚えたい曲に入れる'}">${wt?'覚えたい ✓':'＋覚えたい'}</button></div>${bar(s.lo+b.sh,s.hi+b.sh,s.fa!=null?s.fa+b.sh:null)}${more}</li>`}).join('');
